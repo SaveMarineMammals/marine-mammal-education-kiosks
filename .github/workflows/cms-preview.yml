@@ -28,6 +28,7 @@ on:
     branches:
       - "jacobt/**"
     paths:
+      - ".github/workflows/cms-preview.yml"
       - "exhibits/**"
       - "tools/xibo_layout.py"
       - "tools/sync_cms.py"
