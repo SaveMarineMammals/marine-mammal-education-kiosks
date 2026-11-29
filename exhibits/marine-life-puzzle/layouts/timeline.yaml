@@ -69,7 +69,7 @@ regions:
     widgets:
       - id: photo-mangrove
         type: image
-        asset: graphic-piece-mangrove-placed
+        asset: photo-habitat-mangrove
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none

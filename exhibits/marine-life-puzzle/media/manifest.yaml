@@ -66,6 +66,19 @@ assets:
       - card:seagrass
     preview: graphic-piece-seagrass-placed-thumb.jpg
 
+  - id: photo-habitat-mangrove
+    role: habitat-photo
+    filename: photo-habitat-mangrove.jpg
+    sha256: "40ba8b1f5e645b942e6472b54d2263a7b848927549ed146a57d6563cb214e8e3"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-mangrove.jpg
+    mime: image/jpeg
+    bytes: 405668
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:mangrove
+    preview: photo-habitat-mangrove-thumb.jpg
+
   - id: graphic-piece-mangrove-placed
     role: puzzle-piece
     filename: graphic-piece-mangrove-placed.png
