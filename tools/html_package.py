@@ -49,6 +49,16 @@ def bundle_paths_for_marine_puzzle(assets_dir: Path) -> list[Path]:
     return [assets_dir / n for n in names]
 
 
+def bundle_paths_for_word_drag(assets_dir: Path) -> list[Path]:
+    names = [
+        "photo-habitat-coral.jpg",
+        "photo-habitat-seagrass.jpg",
+        "photo-habitat-mangrove.jpg",
+        "graphic-piece-reef-life-placed.png",
+    ]
+    return [assets_dir / n for n in names]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -65,10 +75,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     assets_dir = args.html.parent
+    stem = args.html.stem
+    if stem == "puzzle-word-drag":
+        bundle = bundle_paths_for_word_drag(assets_dir)
+    else:
+        bundle = bundle_paths_for_marine_puzzle(assets_dir)
     out = build_html_package(
         args.html,
         out_path=args.out,
-        bundle=bundle_paths_for_marine_puzzle(assets_dir),
+        bundle=bundle,
     )
     digest = sha256_file(out)
     print(f"Wrote {out} ({out.stat().st_size} bytes) sha256={digest}")

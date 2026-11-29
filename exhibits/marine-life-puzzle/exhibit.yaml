@@ -3,11 +3,11 @@ id: "00000000-0000-4000-8000-000000000006"
 slug: marine-life-puzzle
 title: Marine Life Puzzle — Belize Barrier Reef
 status: draft
-version: 0.4.0
+version: 0.5.0
 summary: >
-  Full-screen native picture-word puzzle: four reef habitat photos and shuffled
-  word buttons; tapping a word reveals the label under the correct photo for
-  self-check matching (Interactive Button only, no HTML).
+  Full-screen drag-and-drop picture-word puzzle: drag habitat words onto photos
+  (label previews while hovering). HTML touch package for preview kiosks; native
+  tap fallback in layouts/timeline-native-tap.yaml for Arexibo players.
 species:
   - Acropora palmata
   - Rhizophora mangle
@@ -24,11 +24,12 @@ tags:
   - belize
   - reef
   - puzzle
+  - html-interactive
   - reef-puzzle-interactive
   - touch
-  - native-interactive
+  - drag-and-drop
   - kids
 displayGroups:
   - education-floor
   - lobby
-layoutTemplate: reef-puzzle-interactive
+layoutTemplate: html-interactive

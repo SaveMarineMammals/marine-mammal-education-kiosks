@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1" />
+  <title>Marine Life Puzzle</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+      background: #0a2a3a;
+      color: #e8f4ff;
+      touch-action: none;
+    }
+    #app {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: linear-gradient(180deg, #0c3548 0%, #081c28 100%);
+    }
+    h1 {
+      position: absolute;
+      left: 40px;
+      top: 20px;
+      font-size: 40px;
+      font-weight: 700;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+  .subtitle {
+      position: absolute;
+      left: 40px;
+      top: 72px;
+      font-size: 22px;
+      opacity: 0.9;
+    }
+    .progress {
+      position: absolute;
+      right: 40px;
+      top: 32px;
+      font-size: 22px;
+      padding: 10px 18px;
+      background: rgba(0,0,0,0.35);
+      border-radius: 8px;
+    }
+    .pictures {
+      position: absolute;
+      left: 80px;
+      top: 130px;
+      width: 1760px;
+      height: 400px;
+      display: flex;
+      gap: 40px;
+      justify-content: space-between;
+    }
+    .drop-zone {
+      flex: 1;
+      max-width: 400px;
+      height: 400px;
+      border-radius: 16px;
+      border: 4px solid rgba(94, 234, 212, 0.35);
+      background: rgba(0,0,0,0.25);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .drop-zone.drag-over {
+      border-color: #5eead4;
+      box-shadow: 0 0 24px rgba(94, 234, 212, 0.55);
+    }
+    .drop-zone.matched {
+      border-color: #4ade80;
+    }
+    .drop-zone img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    .label-slot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      min-height: 56px;
+      padding: 10px 12px;
+      background: rgba(10, 42, 58, 0.92);
+      font-size: 26px;
+      font-weight: 600;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .label-slot.preview {
+      background: rgba(20, 120, 100, 0.85);
+    }
+    .label-slot:empty { display: none; }
+    .hover-word {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      font-weight: 700;
+      color: #ecfdf5;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+    .drop-zone.drag-over .hover-word { opacity: 1; }
+    .drop-zone.matched .hover-word { display: none; }
+    .word-bank {
+      position: absolute;
+      left: 80px;
+      top: 580px;
+      width: 1760px;
+      height: 160px;
+      display: flex;
+      gap: 40px;
+      justify-content: space-between;
+    }
+    .word-chip {
+      flex: 1;
+      max-width: 400px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 600;
+      background: #134e4a;
+      border: 3px solid #5eead4;
+      border-radius: 14px;
+      color: #ecfdf5;
+      cursor: grab;
+      touch-action: none;
+    }
+    .word-chip.dragging {
+      opacity: 0.45;
+      cursor: grabbing;
+    }
+    .word-chip.placed {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .ghost {
+      position: fixed;
+      z-index: 9999;
+      padding: 16px 28px;
+      font-size: 28px;
+      font-weight: 600;
+      background: #134e4a;
+      border: 3px solid #5eead4;
+      border-radius: 14px;
+      color: #ecfdf5;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+    .hint {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      bottom: 40px;
+      font-size: 20px;
+      line-height: 1.45;
+      opacity: 0.85;
+    }
+    .win-banner {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      padding: 32px 48px;
+      background: rgba(10, 42, 58, 0.95);
+      border: 3px solid #4ade80;
+      border-radius: 16px;
+      font-size: 32px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .win-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>Marine Life Puzzle</h1>
+    <p class="subtitle">Drag each word onto the matching habitat picture</p>
+    <p class="progress" id="progress">0 of 4 matched</p>
+    <div class="pictures" id="pictures"></div>
+    <div class="word-bank" id="words"></div>
+    <p class="hint">Drag a word over a photo to preview it, then release to place the label on that picture.</p>
+    <div class="win-banner" id="win">All habitats matched. Great job!</div>
+  </div>
+  <script>
+    const HABITATS = [
+      { id: "coral", word: "Coral Reef", img: "photo-habitat-coral.jpg" },
+      { id: "seagrass", word: "Seagrass Beds", img: "photo-habitat-seagrass.jpg" },
+      { id: "mangrove", word: "Mangrove Shore", img: "photo-habitat-mangrove.jpg" },
+      { id: "reef-life", word: "Reef Life", img: "graphic-piece-reef-life-placed.png" },
+    ];
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const picturesEl = document.getElementById("pictures");
+    const wordsEl = document.getElementById("words");
+    const progressEl = document.getElementById("progress");
+    const winEl = document.getElementById("win");
+    let matched = 0;
+
+    const zones = {};
+    HABITATS.forEach((h) => {
+      const zone = document.createElement("div");
+      zone.className = "drop-zone";
+      zone.dataset.habitat = h.id;
+      zone.innerHTML =
+        `<img src="${h.img}" alt="" />` +
+        `<div class="hover-word" aria-hidden="true"></div>` +
+        `<div class="label-slot" data-slot></div>`;
+      picturesEl.appendChild(zone);
+      zones[h.id] = zone;
+    });
+
+    shuffle(HABITATS).forEach((h) => {
+      const chip = document.createElement("div");
+      chip.className = "word-chip";
+      chip.textContent = h.word;
+      chip.dataset.word = h.word;
+      chip.dataset.habitat = h.id;
+      wordsEl.appendChild(chip);
+      wireDrag(chip);
+    });
+
+    function updateProgress() {
+      progressEl.textContent = `${matched} of 4 matched`;
+      if (matched >= 4) winEl.classList.add("show");
+    }
+
+    function wireDrag(chip) {
+      let ghost = null;
+      let activeZone = null;
+
+      function onStart(clientX, clientY) {
+        if (chip.classList.contains("placed")) return;
+        chip.classList.add("dragging");
+        ghost = document.createElement("div");
+        ghost.className = "ghost";
+        ghost.textContent = chip.dataset.word;
+        document.body.appendChild(ghost);
+        moveGhost(clientX, clientY);
+      }
+
+      function moveGhost(x, y) {
+        if (!ghost) return;
+        ghost.style.left = x + "px";
+        ghost.style.top = y + "px";
+        const el = document.elementFromPoint(x, y);
+        const zone = el && el.closest(".drop-zone");
+        if (activeZone && activeZone !== zone) {
+          activeZone.classList.remove("drag-over");
+          activeZone.querySelector(".hover-word").textContent = "";
+        }
+        activeZone = zone;
+        if (zone && !zone.classList.contains("matched")) {
+          zone.classList.add("drag-over");
+          const hw = zone.querySelector(".hover-word");
+          hw.textContent = chip.dataset.word;
+          hw.style.opacity = "1";
+        }
+      }
+
+      function onEnd(clientX, clientY) {
+        chip.classList.remove("dragging");
+        if (ghost) {
+          ghost.remove();
+          ghost = null;
+        }
+        if (activeZone) {
+          activeZone.classList.remove("drag-over");
+          const slot = activeZone.querySelector("[data-slot]");
+          const hw = activeZone.querySelector(".hover-word");
+          hw.textContent = "";
+          if (!activeZone.classList.contains("matched")) {
+            slot.textContent = chip.dataset.word;
+            slot.classList.remove("preview");
+            activeZone.classList.add("matched");
+            chip.classList.add("placed");
+            matched++;
+            updateProgress();
+          }
+          activeZone = null;
+        }
+      }
+
+      chip.addEventListener("pointerdown", (e) => {
+        if (chip.classList.contains("placed")) return;
+        chip.setPointerCapture(e.pointerId);
+        onStart(e.clientX, e.clientY);
+        e.preventDefault();
+      });
+      chip.addEventListener("pointermove", (e) => {
+        if (!ghost) return;
+        moveGhost(e.clientX, e.clientY);
+      });
+      chip.addEventListener("pointerup", (e) => {
+        if (!ghost) return;
+        onEnd(e.clientX, e.clientY);
+        chip.releasePointerCapture(e.pointerId);
+      });
+      chip.addEventListener("pointercancel", () => {
+        chip.classList.remove("dragging");
+        if (ghost) ghost.remove();
+        ghost = null;
+        if (activeZone) activeZone.classList.remove("drag-over");
+        activeZone = null;
+      });
+    }
+  </script>
+</body>
+</html>

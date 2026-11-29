@@ -2,6 +2,18 @@
 exhibit: marine-life-puzzle
 store: media-store-primary
 assets:
+  - id: puzzle-word-drag
+    role: html-package
+    filename: puzzle-word-drag.zip
+    sha256: "3d11ad02a7bded26f8c26f4800ef7517f20636208d36b7017b82f4c4adc20bd0"
+    uri: exhibits/marine-life-puzzle/media/assets/puzzle-word-drag.zip
+    mime: application/zip
+    bytes: 1163192
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:html-package
+    preview: puzzle-word-drag-thumb.jpg
+
   - id: bg-board-full
     role: puzzle-board
     filename: bg-board-full.jpg
