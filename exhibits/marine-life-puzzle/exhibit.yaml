@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schemas/exhibit.schema.json
+id: "00000000-0000-4000-8000-000000000006"
+slug: marine-life-puzzle
+title: Marine Life Puzzle — Belize Barrier Reef
+status: draft
+version: 0.1.0
+summary: >
+  A Glance & Match companion to the oversized Belize Barrier Reef floor puzzle:
+  static hero shows four habitat pieces, then pages through Coral, Seagrass,
+  Mangrove, and Reef Life cards so visitors learn each section's role before
+  or after they fit the physical pieces together.
+species:
+  - Acropora palmata
+  - Syngnathus
+  - Rhizophora mangle
+  - Trichechus manatus
+topics:
+  - belize
+  - barrier-reef
+  - coral-reef
+  - seagrass
+  - mangroves
+  - ecosystems
+  - conservation
+tags:
+  - belize
+  - reef
+  - puzzle
+  - glance-and-match
+  - kids
+  - habitats
+displayGroups:
+  - lobby
+  - education-floor
+layoutTemplate: glance-and-match
