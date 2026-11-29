@@ -59,13 +59,14 @@ exhibits:
     slug: marine-life-puzzle
     title: Marine Life Puzzle — Belize Barrier Reef
     status: draft
-    version: 0.2.0
+    version: 0.3.0
     path: exhibits/marine-life-puzzle
     tags:
       - belize
       - reef
       - puzzle
-      - html-interactive
+      - reef-puzzle-interactive
       - touch
+      - native-interactive
       - kids
 

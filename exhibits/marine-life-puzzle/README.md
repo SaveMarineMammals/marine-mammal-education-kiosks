@@ -1,53 +1,37 @@
 # Marine Life Puzzle — Belize Barrier Reef
 
-**Full-screen interactive puzzle** on the kiosk display. Visitors drag four habitat
-pieces onto a Belize Barrier Reef map; each snap reveals plain-language facts about
-that piece’s role in the ecosystem. There is no physical puzzle — the entire
-experience runs in one HTML region at 1920x1080.
+**Full-screen native touch puzzle** on the kiosk display. Visitors tap habitat
+buttons to place coral, seagrass, mangrove, and reef-life pieces on the map;
+each tap reveals the piece and a short fact band. **No HTML packages** — only
+Xibo Interactive Button, image, and text widgets (Arexibo-safe).
 
-## Player requirement
+## Interaction model
 
-This exhibit uses the **`html-interactive`** template (offline `puzzle-app.html`).
-It needs an **HTML-capable Xibo touch player**. Facility **Arexibo** tank-side
-players that blank HTML widgets are **not** supported for this layout; schedule
-it on USB-touch education kiosks (or QA Chromium preview) until a native port exists.
-
-## Learning goals
-
-- Place all four reef habitats on the map (coral, seagrass, mangrove, reef animals).
-- Name one job each habitat performs for the wider ecosystem.
-- Recall one reef-safe visitor action (sunscreen, litter).
-
-## Interaction
-
-| Piece | Habitat | Fact theme |
+| Button | Slot region | Fact region |
 | --- | --- | --- |
-| Coral | Reef structure | Builders, shelter, reef backbone |
-| Seagrass | Shallow meadow | Manatee food, fish nursery |
-| Mangrove | Coastal fringe | Sediment filter, storm buffer |
-| Reef life | Open reef | Grazers and predators in balance |
+| Place Coral Reef | `slot-coral` | `fact-coral` |
+| Place Seagrass | `slot-seagrass` | `fact-seagrass` |
+| Place Mangrove | `slot-mangrove` | `fact-mangrove` |
+| Place Reef Life | `slot-reef-life` | `fact-reef-life` |
 
-**Reset** clears placement for the next visitor. **Win** screen appears when 4/4 are placed.
+Each button fires **two** Next Widget actions (slot playlist + fact playlist).
+
+## Template
+
+`reef-puzzle-interactive` — see
+[`framework/layout-templates/reef-puzzle-interactive/`](../../framework/layout-templates/reef-puzzle-interactive/README.md)
+and geometry in `tools/xibo_layout.py`.
 
 ## Local preview
 
 ```bash
-python -m pip install -r ops/qa/requirements.txt
-python -m playwright install chromium
 python ops/qa/ci_timeline_preview.py --exhibit marine-life-puzzle
-# Open ops/qa/artifacts/timeline-preview-ci/marine-life-puzzle/html/index.html
-# or serve that folder: python -m http.server 8765
 ```
 
-## Package layout
+In the Chromium preview, click tray buttons to simulate native Next Widget advances.
 
-| Path | Purpose |
-| --- | --- |
-| [`media/assets/puzzle-app.html`](media/assets/puzzle-app.html) | Drag-and-drop app |
-| [`layouts/timeline.yaml`](layouts/timeline.yaml) | Single `html` region widget |
-| [`copy/en.md`](copy/en.md) | Authoring reference |
-| [`schedule/intent.yaml`](schedule/intent.yaml) | Long-hold / idle timeout intent |
+## CMS preview sync
 
-## Call to action
-
-Choose reef-safe sunscreen and keep trash out of Belize's reef (win screen + author notes).
+```bash
+python tools/sync_cms.py --preview --exhibit marine-life-puzzle --dry-run
+```

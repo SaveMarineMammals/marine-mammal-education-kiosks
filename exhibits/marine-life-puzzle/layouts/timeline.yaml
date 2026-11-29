@@ -1,26 +1,250 @@
-# Marine Life Puzzle — full-screen interactive HTML (touch kiosk)
-# Single 1920x1080 html region; no Glance & Match zones.
+# Marine Life Puzzle — native full-screen touch (no HTML)
+# Tap tray buttons to place habitat pieces and reveal facts (Next Widget on slots + facts).
 
 layoutId: marine-life-puzzle-interactive
-template: html-interactive
+template: reef-puzzle-interactive
 durationSeconds: 3600
 layoutHoldSeconds: 3600
 loop: false
 resolution: { width: 1920, height: 1080 }
 
 regions:
-  html:
+  puzzle-board:
     widgets:
-      - id: reef-puzzle-app
-        type: html-package
-        asset: puzzle-app
+      - id: board-bg
+        type: image
+        asset: bg-board-full
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
-        notes: >
-          Offline drag-and-drop Belize Barrier Reef puzzle with habitat facts.
-          Requires an HTML-capable Xibo touch player (not Arexibo-only layouts).
+
+  puzzle-title:
+    widgets:
+      - id: title-block
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Marine Life Puzzle
+          Belize Barrier Reef
+
+          Tap a habitat button below to place it on the map
+
+  puzzle-progress:
+    widgets:
+      - id: progress-hint
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          0 of 4 placed
+
+  slot-coral:
+    widgets:
+      - id: slot-coral-empty
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: slot-coral-piece
+        type: image
+        asset: graphic-piece-coral-placed
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  slot-seagrass:
+    widgets:
+      - id: slot-seagrass-empty
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: slot-seagrass-piece
+        type: image
+        asset: graphic-piece-seagrass-placed
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  slot-mangrove:
+    widgets:
+      - id: slot-mangrove-empty
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: slot-mangrove-piece
+        type: image
+        asset: graphic-piece-mangrove-placed
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  slot-reef-life:
+    widgets:
+      - id: slot-life-empty
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: slot-life-piece
+        type: image
+        asset: graphic-piece-reef-life-placed
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  fact-coral:
+    widgets:
+      - id: fact-coral-hidden
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: fact-coral-text
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Coral Reef
+
+          - Tiny animals build hard coral homes
+          - Corals give fish shelter and hold the reef together
+
+  fact-seagrass:
+    widgets:
+      - id: fact-seagrass-hidden
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: fact-seagrass-text
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Seagrass Beds
+
+          - Shallow grass meadows feed manatees
+          - Baby fish hide in blades before they swim offshore
+
+  fact-mangrove:
+    widgets:
+      - id: fact-mangrove-hidden
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: fact-mangrove-text
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Mangrove Shore
+
+          - Stilt roots catch mud and soften storms
+          - Clear water reaches the reef from the coast
+
+  fact-reef-life:
+    widgets:
+      - id: fact-life-hidden
+        type: spacer
+        startSeconds: 0
+        durationSeconds: 3600
+      - id: fact-life-text
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Reef Life
+
+          - Parrotfish and groupers keep the food web in balance
+          - Choose reef-safe sunscreen and keep trash out of the water
+
+  btn-coral:
+    widgets:
+      - id: btn-place-coral
+        type: interactive-button
+        label: Place Coral Reef
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: slot-coral
+          - type: next
+            trigger: touch
+            targetRegion: fact-coral
+
+  btn-seagrass:
+    widgets:
+      - id: btn-place-seagrass
+        type: interactive-button
+        label: Place Seagrass
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: slot-seagrass
+          - type: next
+            trigger: touch
+            targetRegion: fact-seagrass
+
+  btn-mangrove:
+    widgets:
+      - id: btn-place-mangrove
+        type: interactive-button
+        label: Place Mangrove
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: slot-mangrove
+          - type: next
+            trigger: touch
+            targetRegion: fact-mangrove
+
+  btn-reef-life:
+    widgets:
+      - id: btn-place-reef-life
+        type: interactive-button
+        label: Place Reef Life
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: slot-reef-life
+          - type: next
+            trigger: touch
+            targetRegion: fact-reef-life
 
 cueSheet:
-  - { t: 0, action: "full-screen puzzle app; visitor drags pieces until complete" }
+  - { t: 0, action: "board + tray buttons; tap places piece and shows fact" }

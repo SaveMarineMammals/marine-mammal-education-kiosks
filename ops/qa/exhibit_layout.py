@@ -40,6 +40,26 @@ HTML_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
     "html": {"left": 0, "top": 0, "width": 1920, "height": 1080, "zIndex": 0},
 }
 
+REEF_PUZZLE_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
+    "puzzle-board": {"left": 0, "top": 0, "width": 1920, "height": 1080, "zIndex": 0},
+    "slot-coral": {"left": 200, "top": 175, "width": 420, "height": 300, "zIndex": 2},
+    "slot-seagrass": {"left": 690, "top": 155, "width": 420, "height": 300, "zIndex": 2},
+    "slot-mangrove": {"left": 150, "top": 495, "width": 420, "height": 300, "zIndex": 2},
+    "slot-reef-life": {"left": 650, "top": 475, "width": 500, "height": 320, "zIndex": 2},
+    "fact-coral": {"left": 200, "top": 485, "width": 420, "height": 100, "zIndex": 3},
+    "fact-seagrass": {"left": 690, "top": 465, "width": 420, "height": 100, "zIndex": 3},
+    "fact-mangrove": {"left": 150, "top": 805, "width": 420, "height": 100, "zIndex": 3},
+    "fact-reef-life": {"left": 650, "top": 800, "width": 500, "height": 100, "zIndex": 3},
+    "puzzle-title": {"left": 32, "top": 16, "width": 1100, "height": 120, "zIndex": 4},
+    "puzzle-progress": {"left": 1580, "top": 28, "width": 300, "height": 80, "zIndex": 4},
+    "btn-coral": {"left": 40, "top": 915, "width": 420, "height": 150, "zIndex": 5},
+    "btn-seagrass": {"left": 500, "top": 915, "width": 420, "height": 150, "zIndex": 5},
+    "btn-mangrove": {"left": 960, "top": 915, "width": 420, "height": 150, "zIndex": 5},
+    "btn-reef-life": {"left": 1420, "top": 915, "width": 420, "height": 150, "zIndex": 5},
+}
+
+REEF_PUZZLE_REGION_KEYS = frozenset(REEF_PUZZLE_INTERACTIVE_REGIONS)
+
 # Optional Glance & Match overlays (ops touch demos). Native Interactive Button
 # plus a sibling playlist that Next Widget advances on tap (no HTML package).
 TOUCH_TOGGLE_REGION: dict[str, int] = {
@@ -111,6 +131,12 @@ def region_geometry_for_timeline(timeline: dict[str, Any]) -> dict[str, dict[str
         "insights-copy",
         "ticker",
     }
+    if template == "reef-puzzle-interactive" or region_names & REEF_PUZZLE_REGION_KEYS:
+        return {
+            k: v
+            for k, v in REEF_PUZZLE_INTERACTIVE_REGIONS.items()
+            if k in region_names
+        }
     if template == "glance-and-match" or region_names & glance_keys:
         if "hero-bg" in region_names or "hero-still" in region_names:
             return _with_optional_touch_toggle(GLANCE_AND_MATCH_REGIONS, region_names)
@@ -541,12 +567,19 @@ def fill_playlist_from_widgets(
             client.assign_media_to_playlist(playlist_id, media_id, duration=duration)
         else:
             raise PipelineError(f"Unsupported timeline widget type: {wtype!r}")
+        actions_out: list[dict[str, Any]] = []
+        raw_actions = widget.get("actions")
+        if isinstance(raw_actions, list):
+            actions_out = [a for a in raw_actions if isinstance(a, dict)]
+        elif isinstance(widget.get("action"), dict):
+            actions_out = [widget["action"]]
         created.append(
             {
                 "id": widget.get("id"),
                 "type": wtype,
                 "widget_id": widget_id,
                 "action": widget.get("action"),
+                "actions": actions_out,
             }
         )
         cursor = max(cursor, start) + duration
@@ -680,16 +713,20 @@ def publish_exhibit_layout(
                 layout_duration=layout_duration,
             )
             for created in created_widgets:
-                action = created.get("action")
-                if not isinstance(action, dict):
-                    continue
-                pending_actions.append(
-                    {
-                        "source_widget_id": created.get("widget_id"),
-                        "timeline_id": created.get("id"),
-                        "action": action,
-                    }
-                )
+                action_list = created.get("actions")
+                if not isinstance(action_list, list) or not action_list:
+                    single = created.get("action")
+                    action_list = [single] if isinstance(single, dict) else []
+                for action in action_list:
+                    if not isinstance(action, dict):
+                        continue
+                    pending_actions.append(
+                        {
+                            "source_widget_id": created.get("widget_id"),
+                            "timeline_id": created.get("id"),
+                            "action": action,
+                        }
+                    )
 
     for pending in pending_actions:
         source_widget_id = pending.get("source_widget_id")

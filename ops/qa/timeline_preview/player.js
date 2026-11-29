@@ -65,4 +65,39 @@
   }
 
   requestAnimationFrame(tick);
+
+  if (cfg.template === "reef-puzzle-interactive") {
+    const placed = new Set();
+
+    function advanceRegion(regionName) {
+      const layer = document.getElementById(`layer-${regionName}`);
+      if (!layer) return;
+      const items = Array.from(layer.querySelectorAll("[data-widget]"));
+      const active = items.find((el) => el.classList.contains("is-active"));
+      const idx = active ? items.indexOf(active) : -1;
+      const next = items[idx + 1];
+      if (next) {
+        items.forEach((el) => {
+          el.classList.remove("is-active", "is-exit");
+        });
+        next.classList.add("is-active");
+      }
+    }
+
+    document.querySelectorAll(".interactive-button-widget").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targets = (btn.getAttribute("data-target-regions") || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        targets.forEach((name) => {
+          advanceRegion(name);
+          placed.add(name);
+        });
+        if (hud) {
+          hud.textContent = `placed: ${placed.size}/8 regions advanced`;
+        }
+      });
+    });
+  }
 })();

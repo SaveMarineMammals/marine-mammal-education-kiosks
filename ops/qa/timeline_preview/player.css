@@ -383,6 +383,40 @@ body {
   display: none;
 }
 
+#stage.reef-puzzle-interactive .layer {
+  position: absolute;
+  inset: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#stage.reef-puzzle-interactive .interactive-button-widget {
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #134e4a;
+  color: #ecfdf5;
+  font-size: 28px;
+  font-weight: 600;
+  border: 3px solid #5eead4;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+#stage.reef-puzzle-interactive .text-widget .band {
+  background: rgba(10, 42, 58, 0.92);
+  color: #e8f4ff;
+  font-size: 22px;
+  line-height: 1.35;
+  padding: 8px 12px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
 #hud {
   position: absolute;
   z-index: 10;
