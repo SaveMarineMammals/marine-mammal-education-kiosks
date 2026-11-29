@@ -62,12 +62,14 @@ jobs:
             exit 0
           fi
           mapfile -t slugs < <(
-            git diff --name-only HEAD^ HEAD 2>/dev/null \
-              | awk -F/ '/^exhibits\/[^_][^/]+\// { print $2 }' \
-              | sort -u
+            {
+              git diff --name-only HEAD^ HEAD 2>/dev/null || true
+              git diff --name-only origin/main...HEAD 2>/dev/null || true
+            } | awk -F/ '/^exhibits\/[^_][^/]+\// { print $2 }' | sort -u
           )
           if [[ ${#slugs[@]} -eq 0 ]]; then
-            mapfile -t slugs < <(find exhibits -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | head -1)
+            echo "::warning::No exhibit paths in push diff; defaulting to marine-life-puzzle for preview" >&2
+            slugs=(marine-life-puzzle)
           fi
           if [[ ${#slugs[@]} -eq 0 ]]; then
             echo "::error::Could not determine exhibit slug for CMS preview sync" >&2
