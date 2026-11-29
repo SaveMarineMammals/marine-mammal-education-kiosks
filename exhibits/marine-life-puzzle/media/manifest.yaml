@@ -27,6 +27,19 @@ assets:
       - card:coral
     preview: graphic-piece-coral-placed-thumb.jpg
 
+  - id: photo-habitat-seagrass
+    role: habitat-photo
+    filename: photo-habitat-seagrass.jpg
+    sha256: "c953fab306b2621292dc875f2144346d02a263fc4993d81cade3311b8465f3a5"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-seagrass.jpg
+    mime: image/jpeg
+    bytes: 164979
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:seagrass
+    preview: photo-habitat-seagrass-thumb.jpg
+
   - id: graphic-piece-seagrass-placed
     role: puzzle-piece
     filename: graphic-piece-seagrass-placed.png

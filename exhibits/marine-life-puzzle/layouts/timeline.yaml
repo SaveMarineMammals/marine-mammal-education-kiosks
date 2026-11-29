@@ -59,7 +59,7 @@ regions:
     widgets:
       - id: photo-seagrass
         type: image
-        asset: graphic-piece-seagrass-placed
+        asset: photo-habitat-seagrass
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
