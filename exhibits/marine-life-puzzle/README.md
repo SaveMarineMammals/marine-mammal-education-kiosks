@@ -1,31 +1,26 @@
-# Marine Life Puzzle — picture / word match
+# Marine Life Puzzle
 
-## Drag mode (default timeline)
+## Why you might see a black screen
 
-`layouts/timeline.yaml` — full-screen **HTML touch package** (`puzzle-word-drag`):
+**Facility preview / Arexibo players do not render HTML widgets.** If the layout
+uses `html-interactive` / `puzzle-word-drag`, the screen stays black.
 
-- Drag a word chip onto a habitat photo
-- **While dragging over** a photo, the word previews on the picture
-- **On drop**, the label locks on that photo
-- Requires an **HTML-capable** Xibo touch player (CMS preview lab)
+**Fix:** use the default **`timeline.yaml`** (native `reef-puzzle-interactive`)
+and re-run CMS preview sync.
 
-```bash
-python tools/html_package.py \
-  --html exhibits/marine-life-puzzle/media/assets/puzzle-word-drag.html
-python tools/sync_cms.py --preview --exhibit marine-life-puzzle
-```
+## Default: native tap (Arexibo / CMS preview)
 
-## Tap mode (Arexibo / native)
+Four habitat photos and shuffled word buttons. **Tap a word** — the label
+appears under the **correct** photo for self-check.
 
-Facility **Arexibo** players do not render HTML widgets. Swap in the native layout:
+## Drag (Chromium preview or HTML player only)
 
-`layouts/timeline-native-tap.yaml` — copy to `timeline.yaml` before CMS sync, or
-schedule the native layout on the player.
+- **Local QA:** `python ops/qa/ci_timeline_preview.py --exhibit marine-life-puzzle`
+  then open the generated `index.html` — **drag** words onto photos (hover
+  preview + drop label).
+- **Xibo HTML package:** swap in `layouts/timeline-html-drag.yaml` as
+  `timeline.yaml` and sync to a player that supports Embedded HTML (not Arexibo).
 
-Same four photos; tap a shuffled word to reveal the label under the correct image.
+## Habitat photos
 
-## Local preview
-
-```bash
-python ops/qa/ci_timeline_preview.py --exhibit marine-life-puzzle
-```
+Coral, seagrass, and mangrove use real JPEGs in `media/assets/`.

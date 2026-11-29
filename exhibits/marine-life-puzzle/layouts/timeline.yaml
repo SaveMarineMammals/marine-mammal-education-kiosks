@@ -1,26 +1,239 @@
-# Marine Life Puzzle — drag words onto pictures (HTML touch package)
-# Facility Arexibo players cannot run this layout; use timeline-native-tap.yaml there.
+# Marine Life Puzzle — native picture / word (Arexibo-safe)
+# Tap a word to reveal the label under the correct photo.
+# Drag-and-drop: Chromium timeline preview (player.js) or timeline-html-drag.yaml
+# on an HTML-capable Xibo player only.
 
-layoutId: marine-life-puzzle-drag
-template: html-interactive
+layoutId: marine-life-puzzle-interactive
+template: reef-puzzle-interactive
 durationSeconds: 3600
 layoutHoldSeconds: 3600
 loop: false
 resolution: { width: 1920, height: 1080 }
 
 regions:
-  html:
+  puzzle-board:
     widgets:
-      - id: puzzle-word-drag
-        type: html-package
-        asset: puzzle-word-drag
+      - id: board-bg
+        type: image
+        asset: bg-board-full
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
-        notes: >
-          Drag habitat words onto photos; label previews on hover and locks on drop.
-          Requires HTML-capable Xibo touch player (not production Arexibo-only).
+
+  puzzle-title:
+    widgets:
+      - id: title-block
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Marine Life Puzzle
+          Match each word to its habitat picture
+
+  puzzle-progress:
+    widgets:
+      - id: progress-hint
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          0 of 4 matched
+
+  pic-coral:
+    widgets:
+      - id: photo-coral
+        type: image
+        asset: photo-habitat-coral
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  pic-seagrass:
+    widgets:
+      - id: photo-seagrass
+        type: image
+        asset: photo-habitat-seagrass
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  pic-mangrove:
+    widgets:
+      - id: photo-mangrove
+        type: image
+        asset: photo-habitat-mangrove
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  pic-reef-life:
+    widgets:
+      - id: photo-reef-life
+        type: image
+        asset: graphic-piece-reef-life-placed
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+
+  label-coral:
+    widgets:
+      - id: label-coral-empty
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-coral-matched
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: Coral Reef
+
+  label-seagrass:
+    widgets:
+      - id: label-seagrass-empty
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-seagrass-matched
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: Seagrass Beds
+
+  label-mangrove:
+    widgets:
+      - id: label-mangrove-empty
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-mangrove-matched
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: Mangrove Shore
+
+  label-reef-life:
+    widgets:
+      - id: label-reef-life-empty
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-reef-life-matched
+        type: text
+        startSeconds: 3600
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: Reef Life
+
+  btn-word-1:
+    widgets:
+      - id: pick-mangrove
+        type: interactive-button
+        label: Mangrove Shore
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: label-mangrove
+
+  btn-word-2:
+    widgets:
+      - id: pick-coral
+        type: interactive-button
+        label: Coral Reef
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: label-coral
+
+  btn-word-3:
+    widgets:
+      - id: pick-reef-life
+        type: interactive-button
+        label: Reef Life
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: label-reef-life
+
+  btn-word-4:
+    widgets:
+      - id: pick-seagrass
+        type: interactive-button
+        label: Seagrass Beds
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        actions:
+          - type: next
+            trigger: touch
+            targetRegion: label-seagrass
+
+  puzzle-hint:
+    widgets:
+      - id: how-to-play
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Look at each habitat photo.
+
+          On this display: tap the word that matches the picture (the label
+          appears under the correct photo).
+
+          In the Chromium layout preview you can drag words onto photos instead.
 
 cueSheet:
-  - { t: 0, action: "drag word chips onto habitat photos" }
+  - { t: 0, action: "four photos; tap or (preview) drag words to labels" }

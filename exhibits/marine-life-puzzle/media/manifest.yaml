@@ -12,7 +12,6 @@ assets:
     xiboTags:
       - exhibit:marine-life-puzzle
       - role:html-package
-    preview: puzzle-word-drag-thumb.jpg
 
   - id: bg-board-full
     role: puzzle-board

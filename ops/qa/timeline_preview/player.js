@@ -68,6 +68,18 @@
 
   if (cfg.template === "reef-puzzle-interactive") {
     const placed = new Set();
+    const habitatToLabel = {
+      coral: "label-coral",
+      seagrass: "label-seagrass",
+      mangrove: "label-mangrove",
+      "reef-life": "label-reef-life",
+    };
+    const pickToHabitat = {
+      "pick-coral": "coral",
+      "pick-seagrass": "seagrass",
+      "pick-mangrove": "mangrove",
+      "pick-reef-life": "reef-life",
+    };
 
     function advanceRegion(regionName) {
       const layer = document.getElementById(`layer-${regionName}`);
@@ -84,8 +96,114 @@
       }
     }
 
+    function showLabelOnPicture(picRegion, word) {
+      const labelRegion = picRegion.replace(/^pic-/, "label-");
+      advanceRegion(labelRegion);
+      placed.add(labelRegion);
+      const layer = document.getElementById(`layer-${labelRegion}`);
+      if (layer) {
+        const active = layer.querySelector("[data-widget].is-active");
+        const band = active && active.querySelector(".band");
+        if (band && word) band.textContent = word;
+      }
+      if (hud) hud.textContent = `placed: ${placed.size}/4`;
+    }
+
+    const picLayers = ["pic-coral", "pic-seagrass", "pic-mangrove", "pic-reef-life"];
+    picLayers.forEach((pic) => {
+      const layer = document.getElementById(`layer-${pic}`);
+      if (!layer) return;
+      layer.style.pointerEvents = "auto";
+      layer.classList.add("puzzle-drop-target");
+    });
+
     document.querySelectorAll(".interactive-button-widget").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      const wid = btn.getAttribute("data-id") || "";
+      const word = (btn.textContent || "").trim();
+      let ghost = null;
+      let overPic = null;
+
+      function move(clientX, clientY) {
+        if (!ghost) return;
+        ghost.style.left = `${clientX}px`;
+        ghost.style.top = `${clientY}px`;
+        const el = document.elementFromPoint(clientX, clientY);
+        const target = el && el.closest(".puzzle-drop-target");
+        if (overPic && overPic !== target) overPic.classList.remove("drag-over");
+        overPic = target || null;
+        if (overPic) {
+          overPic.classList.add("drag-over");
+          const preview = overPic.querySelector(".drop-preview");
+          if (preview) preview.textContent = word;
+        }
+      }
+
+      let dragged = false;
+
+      function end(clientX, clientY) {
+        btn.classList.remove("dragging");
+        if (ghost) {
+          ghost.remove();
+          ghost = null;
+        }
+        if (overPic) {
+          dragged = true;
+          overPic.classList.remove("drag-over");
+          const preview = overPic.querySelector(".drop-preview");
+          if (preview) preview.textContent = "";
+          showLabelOnPicture(overPic.id.replace(/^layer-/, ""), word);
+          btn.classList.add("placed");
+          overPic = null;
+        }
+      }
+
+      picLayers.forEach((pic) => {
+        const layer = document.getElementById(`layer-${pic}`);
+        if (!layer || layer.querySelector(".drop-preview")) return;
+        const preview = document.createElement("div");
+        preview.className = "drop-preview";
+        layer.appendChild(preview);
+      });
+
+      btn.addEventListener("pointerdown", (e) => {
+        if (btn.classList.contains("placed")) return;
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add("dragging");
+        ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        ghost.textContent = word;
+        document.body.appendChild(ghost);
+        move(e.clientX, e.clientY);
+        e.preventDefault();
+      });
+      btn.addEventListener("pointermove", (e) => {
+        if (!ghost) return;
+        move(e.clientX, e.clientY);
+      });
+      btn.addEventListener("pointerup", (e) => {
+        if (!ghost) return;
+        end(e.clientX, e.clientY);
+        btn.releasePointerCapture(e.pointerId);
+        setTimeout(() => {
+          dragged = false;
+        }, 0);
+      });
+      btn.addEventListener("pointercancel", () => {
+        btn.classList.remove("dragging");
+        if (ghost) ghost.remove();
+        ghost = null;
+        if (overPic) overPic.classList.remove("drag-over");
+      });
+
+      btn.addEventListener("click", (e) => {
+        if (ghost || dragged) return;
+        const hid = pickToHabitat[wid];
+        const label = hid && habitatToLabel[hid];
+        if (label) {
+          advanceRegion(label);
+          placed.add(label);
+          if (hud) hud.textContent = `matched: ${placed.size}/4`;
+        }
         const targets = (btn.getAttribute("data-target-regions") || "")
           .split(",")
           .map((s) => s.trim())
@@ -94,10 +212,6 @@
           advanceRegion(name);
           placed.add(name);
         });
-        if (hud) {
-          const labels = placed.size;
-          hud.textContent = `matched labels: ${labels}`;
-        }
       });
     });
   }

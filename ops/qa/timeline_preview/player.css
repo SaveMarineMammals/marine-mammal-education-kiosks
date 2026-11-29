@@ -390,9 +390,51 @@ body {
   pointer-events: none;
 }
 
+#stage.reef-puzzle-interactive .puzzle-drop-target {
+  cursor: copy;
+}
+
+#stage.reef-puzzle-interactive .puzzle-drop-target.drag-over {
+  outline: 4px solid #5eead4;
+  outline-offset: -4px;
+}
+
+#stage.reef-puzzle-interactive .drop-preview {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 8px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #ecfdf5;
+  background: rgba(20, 120, 100, 0.85);
+  pointer-events: none;
+  border-radius: 8px;
+}
+
+#stage.reef-puzzle-interactive .drag-ghost {
+  position: fixed;
+  z-index: 10000;
+  padding: 12px 20px;
+  font-size: 24px;
+  font-weight: 600;
+  background: #134e4a;
+  border: 3px solid #5eead4;
+  border-radius: 12px;
+  color: #ecfdf5;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+#stage.reef-puzzle-interactive .interactive-button-widget.dragging {
+  opacity: 0.5;
+}
+
 #stage.reef-puzzle-interactive .interactive-button-widget {
   pointer-events: auto;
-  cursor: pointer;
+  cursor: grab;
   display: flex;
   align-items: center;
   justify-content: center;
