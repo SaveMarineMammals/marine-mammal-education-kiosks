@@ -1,11 +1,9 @@
-# Exhibit media assets (committed)
+# Assets for Marine Life Puzzle
 
-Images for the Marine Life Puzzle Glance & Match panel.
-Every file here is **under 2 MB**. See `../manifest.yaml` for hashes and tags.
-
-| Kind | Files |
+| File | Notes |
 | --- | --- |
-| Hero | `bg-hero-reef.jpg`, `graphic-hero-puzzle.png` (transparent) |
-| Right pane | `bg-insights-panel.jpg`, `bg-insights-copy-scrim.png` |
-| Puzzle pieces | `graphic-piece-coral.png`, `graphic-piece-seagrass.png`, `graphic-piece-mangrove.png`, `graphic-piece-reef-life.png` |
-| Ticker | `bg-ticker-scrim.png` |
+| `puzzle-app.html` | Interactive HTML (primary exhibit UI) |
+| `bg-board-full.jpg` | Map background |
+| `graphic-piece-*-placed.png` | Draggable puzzle pieces |
+
+Sync the HTML and all referenced images together into Xibo Library.

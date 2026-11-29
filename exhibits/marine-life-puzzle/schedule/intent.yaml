@@ -1,23 +1,20 @@
-# Schedule intent: Marine Life Puzzle — Belize Barrier Reef
-
-Logical targets for CMS scheduling (bind in Xibo; keep this file as the design intent).
+# Schedule intent: Marine Life Puzzle (full-screen HTML)
 
 ```yaml
 displayGroups:
-  - lobby
   - education-floor
+  - lobby
 priority: normal
-layoutDurationSeconds: 24
-loop: continuous
+layoutDurationSeconds: 3600
+loop: false
+idleTimeoutSeconds: 120
 dayparts:
   - name: open-hours
     days: [mon, tue, wed, thu, fri, sat, sun]
     start: "09:00"
     end: "17:00"
 notes: >
-  Schedule beside the oversized Belize Barrier Reef floor puzzle during open
-  hours in education or lobby zones. Zone A stays static so visitors can glance
-  at the four-piece map while assembling the physical puzzle. Layout duration
-  is 24 seconds (4 x 6s cards). Attract/idle playlists fill gaps when this
-  exhibit is not scheduled. No video on Zone A.
+  Long-hold layout on touch education kiosks. Visitors complete at their own pace;
+  in-app Reset starts a new round. After ~120s without touch, cut back to attract
+  per facility playlist policy. HTML-capable player required.
 ```

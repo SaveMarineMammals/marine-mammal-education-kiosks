@@ -362,6 +362,27 @@ body {
   opacity: 1;
 }
 
+/* html-interactive: single full-canvas HTML widget */
+#stage.html-interactive #layer-html {
+  z-index: 0;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+}
+
+#stage.html-interactive #layer-html .widget {
+  pointer-events: auto;
+}
+
+#stage.html-interactive .accent-frame {
+  width: 1920px;
+  height: 1080px;
+}
+
+#stage.html-interactive #hud {
+  display: none;
+}
+
 #hud {
   position: absolute;
   z-index: 10;

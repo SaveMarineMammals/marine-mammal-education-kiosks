@@ -2,119 +2,74 @@
 exhibit: marine-life-puzzle
 store: media-store-primary
 assets:
-  - id: graphic-hero-puzzle
-    role: hero-id
-    filename: graphic-hero-puzzle.png
-    sha256: "2e3a8f5c8fc6f8ea79b41111261160b22b58d22ebb85ead861d74133cb795fa7"
-    uri: exhibits/marine-life-puzzle/media/assets/graphic-hero-puzzle.png
-    mime: image/png
-    bytes: 8505
+  - id: puzzle-app
+    role: html-package
+    filename: puzzle-app.html
+    sha256: "3cea0c4a1372fc5ec70ea19282f0d5697ffb2c8b7d91fdb606cfc676aa894814"
+    uri: exhibits/marine-life-puzzle/media/assets/puzzle-app.html
+    mime: text/html
+    bytes: 11315
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:hero-id
-      - zone:a
-    preview: graphic-hero-puzzle-thumb.jpg
+      - role:html-package
+    preview: puzzle-app-thumb.jpg
 
-  - id: bg-hero-reef
-    role: hero-bg
-    filename: bg-hero-reef.jpg
-    sha256: "81f4a72624e9e9b600b82c345d20a15e775374618ec5fd38b62c597073cd91ac"
-    uri: exhibits/marine-life-puzzle/media/assets/bg-hero-reef.jpg
+  - id: bg-board-full
+    role: puzzle-board
+    filename: bg-board-full.jpg
+    sha256: "a185dc649a92da750cb7c5cfd7c6d18a37a974359e8c5cd823bcd6e0a18531aa"
+    uri: exhibits/marine-life-puzzle/media/assets/bg-board-full.jpg
     mime: image/jpeg
-    bytes: 13098
+    bytes: 82533
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:hero-bg
-      - zone:a
-    preview: bg-hero-reef-thumb.jpg
+      - role:puzzle-board
+    preview: bg-board-full-thumb.jpg
 
-  - id: bg-insights-panel
-    role: insights-bg
-    filename: bg-insights-panel.jpg
-    sha256: "77017ece9a87890755744475dc947a01fe641b09135b82e9112e6b18b5078c68"
-    uri: exhibits/marine-life-puzzle/media/assets/bg-insights-panel.jpg
-    mime: image/jpeg
-    bytes: 10789
-    xiboTags:
-      - exhibit:marine-life-puzzle
-      - role:insights-bg
-      - zone:b
-    preview: bg-insights-panel-thumb.jpg
-
-  - id: bg-insights-copy-scrim
-    role: insights-copy-scrim
-    filename: bg-insights-copy-scrim.png
-    sha256: "dc3a91b075a0088bb30030481e363433bcdbec56a634cf9f55046c7df8b6f3c1"
-    uri: exhibits/marine-life-puzzle/media/assets/bg-insights-copy-scrim.png
+  - id: graphic-piece-coral-placed
+    role: puzzle-piece
+    filename: graphic-piece-coral-placed.png
+    sha256: "0e5b07f3f97f58a39588d5ecc31e9c2798ff18e756532a873f3334a727420565"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-coral-placed.png
     mime: image/png
-    bytes: 1805
+    bytes: 2107
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:insights-copy-scrim
-      - zone:b
-    preview: bg-insights-copy-scrim-thumb.jpg
+      - role:puzzle-piece
+    preview: graphic-piece-coral-placed-thumb.jpg
 
-  - id: graphic-piece-coral
-    role: insight-card
-    filename: graphic-piece-coral.png
-    sha256: "81475e3b0e64748362f4b52fea6bb022e7cfadfe5bed046c4669e86b622d8917"
-    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-coral.png
+  - id: graphic-piece-seagrass-placed
+    role: puzzle-piece
+    filename: graphic-piece-seagrass-placed.png
+    sha256: "3527ebbfc4bb7f2747fce8dd34f4b4d11660166b0f3ed6309b6f9da036b739c0"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-seagrass-placed.png
     mime: image/png
-    bytes: 5450
+    bytes: 2109
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:insight-card
-      - card:coral-reef
-    preview: graphic-piece-coral-thumb.jpg
+      - role:puzzle-piece
+    preview: graphic-piece-seagrass-placed-thumb.jpg
 
-  - id: graphic-piece-seagrass
-    role: insight-card
-    filename: graphic-piece-seagrass.png
-    sha256: "a29fabd6c9b70d07804b1c85a270d64082d58d5257a1f805cf8dbc66ee18f853"
-    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-seagrass.png
+  - id: graphic-piece-mangrove-placed
+    role: puzzle-piece
+    filename: graphic-piece-mangrove-placed.png
+    sha256: "346f571eb3de4a1f8160d4a3c02058b7381e0dcf47301436abeae8202f4140bc"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-mangrove-placed.png
     mime: image/png
-    bytes: 5787
+    bytes: 2502
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:insight-card
-      - card:seagrass
-    preview: graphic-piece-seagrass-thumb.jpg
+      - role:puzzle-piece
+    preview: graphic-piece-mangrove-placed-thumb.jpg
 
-  - id: graphic-piece-mangrove
-    role: insight-card
-    filename: graphic-piece-mangrove.png
-    sha256: "a5ab5d71547db0d2ac7cb7d5de289fca1cb0649bce7918102a816bfda61db777"
-    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-mangrove.png
+  - id: graphic-piece-reef-life-placed
+    role: puzzle-piece
+    filename: graphic-piece-reef-life-placed.png
+    sha256: "05350d1ecfbd4049e466794432dd455d203250f0fe283563b6c7f20f0b7fce9c"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-reef-life-placed.png
     mime: image/png
-    bytes: 5763
+    bytes: 2050
     xiboTags:
       - exhibit:marine-life-puzzle
-      - role:insight-card
-      - card:mangrove
-    preview: graphic-piece-mangrove-thumb.jpg
-
-  - id: graphic-piece-reef-life
-    role: insight-card
-    filename: graphic-piece-reef-life.png
-    sha256: "7f570f0e67bd860da914a1d40c093c6fd28119fc2c383ba50a7281bcdd9853c0"
-    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-reef-life.png
-    mime: image/png
-    bytes: 4405
-    xiboTags:
-      - exhibit:marine-life-puzzle
-      - role:insight-card
-      - card:reef-life
-    preview: graphic-piece-reef-life-thumb.jpg
-
-  - id: bg-ticker-scrim
-    role: ticker
-    filename: bg-ticker-scrim.png
-    sha256: "e1ab216e05c864b0d514b68aef81238713533c248665fbe0b9b93ca0d97289e1"
-    uri: exhibits/marine-life-puzzle/media/assets/bg-ticker-scrim.png
-    mime: image/png
-    bytes: 1015
-    xiboTags:
-      - exhibit:marine-life-puzzle
-      - role:ticker
-      - zone:c
-    preview: bg-ticker-scrim-thumb.jpg
+      - role:puzzle-piece
+    preview: graphic-piece-reef-life-placed-thumb.jpg

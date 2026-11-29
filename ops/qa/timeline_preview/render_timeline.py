@@ -225,6 +225,8 @@ def layer_order_for_timeline(timeline: dict[str, Any]) -> tuple[str, ...]:
     template = str(timeline.get("template") or "").strip()
     regions = timeline.get("regions") or {}
     region_names = set(regions.keys()) if isinstance(regions, dict) else set()
+    if template == "html-interactive" or region_names == {"html"}:
+        return ("html",)
     if template == "glance-and-match" or region_names & {
         "hero",
         "hero-bg",
@@ -274,6 +276,8 @@ def _layer_order_with_extras(
     if not extras:
         return base
     return base + tuple(extras)
+
+
 def render_exhibit(
     slug: str,
     *,
@@ -308,7 +312,22 @@ def render_exhibit(
     shutil.copy2(STATIC_DIR / "player.css", out_dir / "player.css")
     shutil.copy2(STATIC_DIR / "player.js", out_dir / "player.js")
 
+    template_pre = str(timeline.get("template") or "").strip()
+    regions_pre = timeline.get("regions") or {}
+    if template_pre == "html-interactive" or (
+        isinstance(regions_pre, dict) and set(regions_pre.keys()) == {"html"}
+    ):
+        # HTML packages reference sibling images by relative path in the preview iframe.
+        for asset in manifest.get("assets") or []:
+            if not isinstance(asset, dict):
+                continue
+            src = resolve_asset_file(exhibit_dir, asset)
+            if src is not None:
+                copy_media(src, media_dir)
+
     regions = timeline.get("regions") or {}
+    template = str(timeline.get("template") or "").strip()
+    region_names = set(regions.keys()) if isinstance(regions, dict) else set()
     layer_order = layer_order_for_timeline(timeline)
     layers_html: list[str] = []
     for name in layer_order:
@@ -326,11 +345,12 @@ def render_exhibit(
             )
         )
 
-    stage_class = (
-        "glance-and-match"
-        if ("hero" in layer_order or "hero-bg" in layer_order)
-        else "layered-stills"
-    )
+    if template == "html-interactive" or region_names == {"html"}:
+        stage_class = "html-interactive"
+    elif "hero" in layer_order or "hero-bg" in layer_order:
+        stage_class = "glance-and-match"
+    else:
+        stage_class = "layered-stills"
     preview_cfg = {
         "slug": slug,
         "durationSeconds": loop_seconds,
@@ -340,7 +360,11 @@ def render_exhibit(
         "height": height,
         "template": str(timeline.get("template") or stage_class),
     }
-    hud = '<div id="hud">t=0.0s</div>' if show_hud else ""
+    hud = (
+        ""
+        if (template == "html-interactive" or region_names == {"html"})
+        else ('<div id="hud">t=0.0s</div>' if show_hud else "")
+    )
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>

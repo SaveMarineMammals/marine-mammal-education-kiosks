@@ -1,186 +1,26 @@
-# Widget timeline — Marine Life Puzzle (Belize Barrier Reef)
-# Glance & Match: puzzle hero | four habitat "pieces" as insight cards | ticker.
-# Copy is plain text only (no Markdown, no emoji).
+# Marine Life Puzzle — full-screen interactive HTML (touch kiosk)
+# Single 1920x1080 html region; no Glance & Match zones.
 
-layoutId: marine-life-puzzle-glance-and-match
-template: glance-and-match
-durationSeconds: 24
+layoutId: marine-life-puzzle-interactive
+template: html-interactive
+durationSeconds: 3600
 layoutHoldSeconds: 3600
-loop: true
+loop: false
 resolution: { width: 1920, height: 1080 }
 
 regions:
-  insights-bg:
+  html:
     widgets:
-      - id: panel-insights
-        type: image
-        asset: bg-insights-panel
+      - id: reef-puzzle-app
+        type: html-package
+        asset: puzzle-app
         startSeconds: 0
-        durationSeconds: 24
+        durationSeconds: 3600
         transitionIn: none
         transitionOut: none
-
-  hero-bg:
-    widgets:
-      - id: hero-reef
-        type: image
-        asset: bg-hero-reef
-        startSeconds: 0
-        durationSeconds: 24
-        transitionIn: none
-        transitionOut: none
-
-  hero-still:
-    widgets:
-      - id: hero-puzzle-map
-        type: image
-        asset: graphic-hero-puzzle
-        startSeconds: 0
-        durationSeconds: 24
-        transitionIn: none
-        transitionOut: none
-        notes: Transparent four-piece map for glance match at the puzzle table.
-
-  hero-labels:
-    widgets:
-      - id: hero-labels
-        type: text
-        startSeconds: 0
-        durationSeconds: 24
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: |
-          Marine Life Puzzle
-          Belize Barrier Reef
-
-          Four habitat pieces
-          Fit the map and learn each job
-          Mesoamerican Reef
-
-  insights-art:
-    widgets:
-      - id: icon-coral
-        type: image
-        asset: graphic-piece-coral
-        startSeconds: 0
-        durationSeconds: 6
-        transitionIn: none
-        transitionOut: fade
-        transitionDurationMs: 500
-
-      - id: icon-seagrass
-        type: image
-        asset: graphic-piece-seagrass
-        startSeconds: 6
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: fade
-        transitionDurationMs: 500
-
-      - id: icon-mangrove
-        type: image
-        asset: graphic-piece-mangrove
-        startSeconds: 12
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: fade
-        transitionDurationMs: 500
-
-      - id: icon-reef-life
-        type: image
-        asset: graphic-piece-reef-life
-        startSeconds: 18
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: none
-        transitionDurationMs: 500
-
-  insights-copy:
-    widgets:
-      - id: card-coral
-        type: text
-        card: 1
-        startSeconds: 0
-        durationSeconds: 6
-        transitionIn: none
-        transitionOut: fade
-        transitionDurationMs: 500
-        effect: none
-        copy: |
-          Coral Reef
-          Puzzle Piece 1
-
-          - Tiny animals build hard coral rock homes
-          - Corals give fish hiding places and food
-          - Healthy coral holds the whole reef together
-
-      - id: card-seagrass
-        type: text
-        card: 2
-        startSeconds: 6
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: fade
-        transitionDurationMs: 500
-        effect: none
-        copy: |
-          Seagrass Beds
-          Puzzle Piece 2
-
-          - Waving grass grows in shallow sandy flats
-          - Manatees graze here between reef trips
-          - Baby fish hide in blades before they swim offshore
-
-      - id: card-mangrove
-        type: text
-        card: 3
-        startSeconds: 12
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: fade
-        transitionDurationMs: 500
-        effect: none
-        copy: |
-          Mangrove Shore
-          Puzzle Piece 3
-
-          - Red mangroves stand on stilt roots at the coast
-          - Roots catch mud so clear water reaches the reef
-          - Storm waves soften before they hit coral
-
-      - id: card-reef-life
-        type: text
-        card: 4
-        startSeconds: 18
-        durationSeconds: 6
-        transitionIn: fade
-        transitionOut: none
-        transitionDurationMs: 500
-        effect: none
-        copy: |
-          Reef Life
-          Puzzle Piece 4
-
-          - Parrotfish graze algae so coral can breathe
-          - Groupers and rays keep food webs in balance
-          - When you place this piece, name one animal you see
-
-  ticker:
-    widgets:
-      - id: ticker-cta
-        type: text
-        startSeconds: 0
-        durationSeconds: 24
-        transitionIn: none
-        transitionOut: none
-        effect: tickerScroll
-        copy: |
-          Choose reef-safe sunscreen and keep trash out of Belize's reef
+        notes: >
+          Offline drag-and-drop Belize Barrier Reef puzzle with habitat facts.
+          Requires an HTML-capable Xibo touch player (not Arexibo-only layouts).
 
 cueSheet:
-  - { t: 0, action: "hero puzzle map; Coral Reef art + copy; ticker on" }
-  - { t: 6, action: "insights: Seagrass Beds art + copy" }
-  - { t: 12, action: "insights: Mangrove Shore art + copy" }
-  - { t: 18, action: "insights: Reef Life art + copy" }
-  - { t: 24, action: "insight cycle repeats (hero/ticker held)" }
+  - { t: 0, action: "full-screen puzzle app; visitor drags pieces until complete" }

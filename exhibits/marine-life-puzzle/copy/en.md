@@ -1,61 +1,33 @@
-# Visitor-facing copy — Marine Life Puzzle (Belize Barrier Reef)
+# Marine Life Puzzle — author copy reference
 
-Audience: general public, ~8-year-old reading level.
-Voice: scannable bullets; plain text for CMS (no Markdown, no emoji).
-Layout: Glance & Match (Zone A static · Zone B art+copy · Zone C ticker).
+Plain text only for any CMS text widgets. The live puzzle UI is in `puzzle-app.html`.
 
-## Zone A — Hero identification (static)
+## On-screen title
 
-Marine Life Puzzle
-Belize Barrier Reef
+Marine Life Puzzle  
+Drag each piece onto the Belize Barrier Reef map. Learn what every habitat does.
 
-| Metric | Value |
-| --- | --- |
-| Quick ID | Four habitat pieces · reef map puzzle |
-| Scale | Part of the Mesoamerican Reef |
-| Pieces | Coral · seagrass · mangrove · reef life |
-| Goal | Fit pieces · learn each job |
+## Per-piece facts (shown when snapped)
 
-## Zone B — Paging insight cards (6s each · 24s loop)
+### Coral Reef
+Tiny animals build hard coral homes. Corals give fish shelter and hold the reef together.
 
-Art in the upper band; copy in the lower band (never stacked on the graphic).
+### Seagrass Beds
+Shallow grass meadows feed manatees and hide baby fish before they swim offshore.
 
-### Card 1 — Coral Reef (Puzzle Piece 1)
+### Mangrove Shore
+Stilt roots catch mud and soften storms so clear water reaches the reef.
 
-- Tiny animals build hard coral rock homes
-- Corals give fish hiding places and food
-- Healthy coral holds the whole reef together
+### Reef Life
+Parrotfish, groupers, and rays graze and hunt so the reef stays in balance.
 
-### Card 2 — Seagrass Beds (Puzzle Piece 2)
+## Win message
 
-- Waving grass grows in shallow sandy flats
-- Manatees graze here between reef trips
-- Baby fish hide in blades before they swim offshore
+Every piece fits together: coral builds the reef, seagrass feeds manatees, mangroves
+filter the coast, and reef animals keep the food web in balance.
 
-### Card 3 — Mangrove Shore (Puzzle Piece 3)
+Choose reef-safe sunscreen and keep trash out of the water.
 
-- Red mangroves stand on stilt roots at the coast
-- Roots catch mud so clear water reaches the reef
-- Storm waves soften before they hit coral
+## Idle / attract
 
-### Card 4 — Reef Life (Puzzle Piece 4)
-
-- Parrotfish graze algae so coral can breathe
-- Groupers and rays keep food webs in balance
-- When you place this piece, name one animal you see
-
-## Zone C — Continuous ticker
-
-One short CTA (native marquee scroll):
-
-Choose reef-safe sunscreen and keep trash out of Belize's reef
-
-## Call to action (author notes)
-
-Support Belize's marine protected areas and reef-safe practices:
-
-- Reef-safe sunscreen at the beach
-- No anchoring on live coral
-- Plastic and fishing line in bins, not water
-
-Pair with the physical puzzle: place each piece while the matching card is on screen.
+After 120s without touch, return to attract playlist per `schedule/intent.yaml`.
