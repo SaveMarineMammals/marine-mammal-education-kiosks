@@ -301,6 +301,8 @@ def resolve_asset_upload_path(
     candidates: list[Path] = []
 
     if widget_type == "html-package":
+        if filename and filename.endswith(".zip"):
+            candidates.append(exhibit_dir / "media" / "assets" / filename)
         for ext in (".zip", ".htz"):
             if filename:
                 stem = Path(filename).stem
@@ -415,7 +417,13 @@ def fill_playlist_from_widgets(
             widget_id = client.add_interactive_button_widget(playlist_id, label, duration)
         elif wtype == "spacer":
             widget_id = client.add_spacer_widget(playlist_id, duration)
-        elif wtype in {"image", "html-package", ""}:
+        elif wtype == "html-package":
+            asset_id = str(widget.get("asset") or "").strip()
+            media_id = media_ids.get(asset_id)
+            if media_id is None:
+                raise XiboError(f"No uploaded media for asset {asset_id!r}")
+            client.assign_media_to_playlist(playlist_id, media_id, duration=duration)
+        elif wtype in {"image", ""}:
             asset_id = str(widget.get("asset") or "").strip()
             media_id = media_ids.get(asset_id)
             if media_id is None:

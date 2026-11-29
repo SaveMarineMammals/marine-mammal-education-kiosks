@@ -4,11 +4,11 @@ store: media-store-primary
 assets:
   - id: puzzle-app
     role: html-package
-    filename: puzzle-app.html
-    sha256: "3cea0c4a1372fc5ec70ea19282f0d5697ffb2c8b7d91fdb606cfc676aa894814"
-    uri: exhibits/marine-life-puzzle/media/assets/puzzle-app.html
-    mime: text/html
-    bytes: 11315
+    filename: puzzle-app.zip
+    sha256: "c6e8a56ebc74280bd164122bb15d4c69394cfe6cc626144e8af9b047e21a6c13"
+    uri: exhibits/marine-life-puzzle/media/assets/puzzle-app.zip
+    mime: application/zip
+    bytes: 66548
     xiboTags:
       - exhibit:marine-life-puzzle
       - role:html-package
