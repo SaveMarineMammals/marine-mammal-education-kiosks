@@ -12,9 +12,10 @@ and re-run CMS preview sync.
 
 Four habitat photos and shuffled word buttons.
 
-1. **Touch a word**, then **touch the habitat photo** it belongs to (transparent
-   drop targets sit over each photo). Wrong matches show a try-again hint.
-2. **Or drag** in the Chromium timeline preview (see below).
+**Tap a word** — the label appears under the correct habitat photo.
+
+**Drag** works in the Chromium timeline preview (local QA) only; Arexibo allows
+one touch action per button, so kiosk play is tap-to-match.
 
 ## Drag (Chromium preview or HTML player only)
 

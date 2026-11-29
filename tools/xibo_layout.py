@@ -10,6 +10,7 @@ display group can stay scheduled while content is replaced each preview run.
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 from typing import Any, Optional, Protocol
 
@@ -64,11 +65,6 @@ REEF_PUZZLE_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
     "btn-word-3": {"left": 960, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "btn-word-4": {"left": 1380, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "puzzle-hint": {"left": 120, "top": 800, "width": 1680, "height": 220, "zIndex": 4},
-    # Full-size touch targets over photos (pick a word, then touch a picture).
-    "drop-coral": {"left": 120, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-seagrass": {"left": 540, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-mangrove": {"left": 960, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-reef-life": {"left": 1380, "top": 130, "width": 380, "height": 380, "zIndex": 6},
 }
 
 REEF_PUZZLE_REGION_KEYS = frozenset(REEF_PUZZLE_INTERACTIVE_REGIONS)
@@ -94,6 +90,33 @@ TOUCH_INFO_REGION: dict[str, int] = {
 # a full-size scrolling box never finishes a pass before the layout reloads.
 TICKER_BAND_BG = "#0A2A3A"
 DEFAULT_GLANCE_HOLD_SECONDS = 3600
+
+
+def _publish_layout_when_ready(
+    client: XiboLayoutClient,
+    layout_id: int,
+    *,
+    timeout_sec: int = 180,
+) -> dict[str, Any]:
+    """Publish after Library uploads finish converting (Xibo 422 pending conversion)."""
+    deadline = time.monotonic() + timeout_sec
+    delay = 3.0
+    last_exc: Optional[Exception] = None
+    while time.monotonic() < deadline:
+        try:
+            return client.publish_layout(layout_id)
+        except XiboError as exc:
+            last_exc = exc
+            if "pending conversion" not in str(exc).lower():
+                raise
+            remaining = max(0.0, deadline - time.monotonic())
+            LOG.info(
+                "Layout publish deferred: Library still converting (%.0fs left)",
+                remaining,
+            )
+            time.sleep(delay)
+            delay = min(delay * 1.5, 15.0)
+    raise last_exc if last_exc is not None else XiboError("publish_layout timed out")
 
 
 def layout_hold_seconds(timeline: dict[str, Any]) -> int:
@@ -749,7 +772,7 @@ def upsert_exhibit_layout(
             )
 
     parent_id = int(draft.get("parentId") or published_layout_id)
-    published = client.publish_layout(parent_id)
+    published = _publish_layout_when_ready(client, parent_id)
     final_layout_id = parent_id
     published_layout = client.get_layout(layout_id=final_layout_id) or {}
     published_campaign = published.get("campaignId") or published.get("campaignid")

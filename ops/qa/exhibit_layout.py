@@ -57,10 +57,6 @@ REEF_PUZZLE_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
     "btn-word-3": {"left": 960, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "btn-word-4": {"left": 1380, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "puzzle-hint": {"left": 120, "top": 800, "width": 1680, "height": 220, "zIndex": 4},
-    "drop-coral": {"left": 120, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-seagrass": {"left": 540, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-mangrove": {"left": 960, "top": 130, "width": 380, "height": 380, "zIndex": 6},
-    "drop-reef-life": {"left": 1380, "top": 130, "width": 380, "height": 380, "zIndex": 6},
 }
 
 REEF_PUZZLE_REGION_KEYS = frozenset(REEF_PUZZLE_INTERACTIVE_REGIONS)
