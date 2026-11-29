@@ -765,6 +765,14 @@ def publish_exhibit_layout(
                 )
             lookup = cms_widget_ids.get((target_region, target_widget_key))
             if lookup is None:
+                for (rname, tkey), wid in cms_widget_ids.items():
+                    if tkey == target_widget_key and (
+                        rname == target_region
+                        or rname.startswith(f"{target_region}-overlay-")
+                    ):
+                        lookup = wid
+                        break
+            if lookup is None:
                 raise PipelineError(
                     f"navWidget target {target_region!r}/{target_widget_key!r} "
                     f"has no CMS widget id"

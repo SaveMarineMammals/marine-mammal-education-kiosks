@@ -116,7 +116,7 @@ regions:
     - id: arm-coral-on-coral
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 3600
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -146,7 +146,7 @@ regions:
     - id: arm-seagrass-on-coral
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 7200
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -173,7 +173,7 @@ regions:
     - id: arm-mangrove-on-coral
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 10800
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -200,7 +200,7 @@ regions:
     - id: arm-reef-life-on-coral
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 14400
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -254,7 +254,7 @@ regions:
     - id: arm-coral-on-seagrass
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 3600
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -281,7 +281,7 @@ regions:
     - id: arm-seagrass-on-seagrass
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 7200
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -311,7 +311,7 @@ regions:
     - id: arm-mangrove-on-seagrass
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 10800
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -338,7 +338,7 @@ regions:
     - id: arm-reef-life-on-seagrass
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 14400
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -392,7 +392,7 @@ regions:
     - id: arm-coral-on-mangrove
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 3600
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -419,7 +419,7 @@ regions:
     - id: arm-seagrass-on-mangrove
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 7200
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -446,7 +446,7 @@ regions:
     - id: arm-mangrove-on-mangrove
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 10800
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -476,7 +476,7 @@ regions:
     - id: arm-reef-life-on-mangrove
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 14400
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -530,7 +530,7 @@ regions:
     - id: arm-coral-on-reef-life
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 3600
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -557,7 +557,7 @@ regions:
     - id: arm-seagrass-on-reef-life
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 7200
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -584,7 +584,7 @@ regions:
     - id: arm-mangrove-on-reef-life
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 10800
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
@@ -611,7 +611,7 @@ regions:
     - id: arm-reef-life-on-reef-life
       type: interactive-button
       label: ' '
-      startSeconds: 0
+      startSeconds: 14400
       durationSeconds: 3600
       transitionIn: none
       transitionOut: none
