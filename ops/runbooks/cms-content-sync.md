@@ -104,8 +104,10 @@ schedules.
 ### Manual dispatch
 
 1. Push the PR branch with exhibit changes (`status` may stay `draft` / `review`).
-2. Actions → **CMS preview sync** → select the **branch** → set `exhibit` → Run
-   (optional `dry_run`).
+2. Actions → **CMS preview sync** → **Use workflow from** your PR branch (not
+   `main` for exhibits that are not merged yet) → set `exhibit` → Run
+   (optional `dry_run`). Alternatively run from `main` and set **`git_ref`** to
+   the PR branch name.
 3. Confirm on the preview Pi. Each live run:
    - Upserts layout **`mmek-preview`** in place (same campaign)
    - Uploads Library media under `exhibits-preview/<slug>/` as

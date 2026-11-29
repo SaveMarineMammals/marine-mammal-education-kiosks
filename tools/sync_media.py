@@ -140,6 +140,18 @@ def _is_store_key(uri: str) -> bool:
     return False
 
 
+def _prefer_html_package_zip(path: Path, asset: dict[str, Any]) -> Path:
+    """Xibo playlists reject genericfile HTML; HTML Package media must be .zip/.htz."""
+    if str(asset.get("role") or "") != "html-package":
+        return path
+    if path.suffix.lower() == ".zip":
+        return path
+    sibling = path.with_suffix(".zip")
+    if sibling.is_file():
+        return sibling
+    return path
+
+
 def resolve_asset_bytes(asset: dict[str, Any], *, slug: str) -> Path:
     """Return a local file path for the asset (may be a temp download)."""
     uri = str(asset.get("uri") or "").strip()
@@ -153,11 +165,11 @@ def resolve_asset_bytes(asset: dict[str, Any], *, slug: str) -> Path:
                 raise FileNotFoundError(
                     f"{path} is a Git LFS pointer — run `git lfs pull` before CMS sync"
                 )
-            return path
+            return _prefer_html_package_zip(path, asset)
         if filename:
             fallback = exhibit_dir / "media" / "assets" / filename
             if fallback.is_file():
-                return fallback
+                return _prefer_html_package_zip(fallback, asset)
         raise FileNotFoundError(f"repo asset not found: {uri}")
 
     if filename:
@@ -167,7 +179,7 @@ def resolve_asset_bytes(asset: dict[str, Any], *, slug: str) -> Path:
                 raise FileNotFoundError(
                     f"{local} is a Git LFS pointer — run `git lfs pull` before CMS sync"
                 )
-            return local
+            return _prefer_html_package_zip(local, asset)
 
     store_root = _media_store_root()
     if uri.startswith("s3://"):

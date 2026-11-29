@@ -55,4 +55,18 @@ exhibits:
       - touch
       - demo
       - glance-and-match
+  - id: "00000000-0000-4000-8000-000000000006"
+    slug: marine-life-puzzle
+    title: Marine Life Puzzle — Belize Barrier Reef
+    status: draft
+    version: 0.5.1
+    path: exhibits/marine-life-puzzle
+    tags:
+      - belize
+      - reef
+      - puzzle
+      - reef-puzzle-interactive
+      - touch
+      - native-interactive
+      - kids
 

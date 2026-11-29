@@ -12,11 +12,27 @@ on:
         description: Exhibit slug to preview (e.g. asian-small-clawed-otters)
         required: true
         type: string
+      git_ref:
+        description: >-
+          Branch or ref to check out (e.g. jacobt/my-exhibit-5f84). Use when
+          "Use workflow from" is main but the exhibit exists only on a PR branch.
+        required: false
+        type: string
+        default: ""
       dry_run:
         description: Print planned CMS mutations without applying them
         required: false
         type: boolean
         default: false
+  push:
+    branches:
+      - "jacobt/**"
+    paths:
+      - ".github/workflows/cms-preview.yml"
+      - "exhibits/**"
+      - "tools/xibo_layout.py"
+      - "tools/sync_cms.py"
+      - "framework/**"
 
 concurrency:
   group: cms-preview
@@ -32,6 +48,54 @@ jobs:
         uses: actions/checkout@v7
         with:
           lfs: true
+          fetch-depth: 2
+          ref: ${{ inputs.git_ref != '' && inputs.git_ref || github.ref }}
+
+      - name: Resolve exhibit slug
+        id: exhibit
+        env:
+          INPUT_EXHIBIT: ${{ inputs.exhibit }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${INPUT_EXHIBIT}" ]]; then
+            echo "slug=${INPUT_EXHIBIT}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          mapfile -t slugs < <(
+            {
+              git diff --name-only HEAD^ HEAD 2>/dev/null || true
+              git diff --name-only origin/main...HEAD 2>/dev/null || true
+            } | awk -F/ '/^exhibits\/[^_][^/]+\// { print $2 }' | sort -u
+          )
+          if [[ ${#slugs[@]} -eq 0 ]]; then
+            echo "::warning::No exhibit paths in push diff; defaulting to marine-life-puzzle for preview" >&2
+            slugs=(marine-life-puzzle)
+          fi
+          if [[ ${#slugs[@]} -eq 0 ]]; then
+            echo "::error::Could not determine exhibit slug for CMS preview sync" >&2
+            exit 1
+          fi
+          if [[ ${#slugs[@]} -gt 1 ]]; then
+            echo "::warning::Multiple exhibits changed (${slugs[*]}); syncing ${slugs[0]} only" >&2
+          fi
+          echo "slug=${slugs[0]}" >> "${GITHUB_OUTPUT}"
+
+      - name: Validate exhibit package
+        env:
+          EXHIBIT: ${{ steps.exhibit.outputs.slug }}
+        run: |
+          set -euo pipefail
+          PKG="exhibits/${EXHIBIT}/exhibit.yaml"
+          if [[ ! -f "${PKG}" ]]; then
+            CHECKED_OUT="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || git rev-parse --short HEAD)"
+            echo "::error::Missing ${PKG} on checked-out ref (${CHECKED_OUT})." >&2
+            echo "" >&2
+            echo "Branch preview sync must use the Git ref that contains the exhibit." >&2
+            echo "Either set **Use workflow from** to your PR branch in the Actions UI," >&2
+            echo "or pass **git_ref** with that branch name (while running from any ref)." >&2
+            exit 1
+          fi
+          echo "Exhibit package found: ${PKG}"
 
       - name: Prefer host venv when present
         id: venv
@@ -46,8 +110,8 @@ jobs:
       - name: Sync preview layout
         id: sync
         env:
-          EXHIBIT: ${{ inputs.exhibit }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          EXHIBIT: ${{ steps.exhibit.outputs.slug }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
           ENV_FILE="${MMEK_ENV_FILE:-/etc/mmek/cms-sync.env}"
@@ -65,7 +129,8 @@ jobs:
             EXTRA+=(--dry-run)
           fi
 
-          echo "Preview sync exhibit=${EXHIBIT} ref=${GITHUB_REF_NAME} dry_run=${DRY_RUN}"
+          CHECKED_OUT="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || git rev-parse --short HEAD)"
+          echo "Preview sync exhibit=${EXHIBIT} ref=${CHECKED_OUT} dry_run=${DRY_RUN}"
           set +e
           OUTPUT="$(
             "${{ steps.venv.outputs.python }}" tools/sync_cms.py \
@@ -78,7 +143,8 @@ jobs:
             echo "## CMS preview sync"
             echo ""
             echo "- Exhibit: \`${EXHIBIT}\`"
-            echo "- Ref: \`${GITHUB_REF_NAME}\`"
+            CHECKED_OUT="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || git rev-parse --short HEAD)"
+            echo "- Ref: \`${CHECKED_OUT}\`"
             echo "- Layout: \`mmek-preview\`"
             echo "- Dry run: \`${DRY_RUN}\`"
             echo ""

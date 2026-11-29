@@ -1,0 +1,20 @@
+# Schedule intent: Marine Life Puzzle (full-screen HTML)
+
+```yaml
+displayGroups:
+  - education-floor
+  - lobby
+priority: normal
+layoutDurationSeconds: 3600
+loop: false
+idleTimeoutSeconds: 120
+dayparts:
+  - name: open-hours
+    days: [mon, tue, wed, thu, fri, sat, sun]
+    start: "09:00"
+    end: "17:00"
+notes: >
+  Long-hold layout on touch education kiosks. Visitors complete at their own pace;
+  in-app Reset starts a new round. After ~120s without touch, cut back to attract
+  per facility playlist policy. HTML-capable player required.
+```

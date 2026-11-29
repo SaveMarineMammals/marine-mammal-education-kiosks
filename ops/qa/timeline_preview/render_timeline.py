@@ -145,15 +145,34 @@ def render_html_widget(widget: dict[str, Any], rel_src: str) -> str:
     )
 
 
+def _action_targets(widget: dict[str, Any]) -> list[str]:
+    targets: list[str] = []
+    raw = widget.get("actions")
+    if isinstance(raw, list):
+        for action in raw:
+            if isinstance(action, dict):
+                region = str(action.get("targetRegion") or "").strip()
+                if region:
+                    targets.append(region)
+    elif isinstance(widget.get("action"), dict):
+        region = str(widget["action"].get("targetRegion") or "").strip()
+        if region:
+            targets.append(region)
+    return targets
+
+
 def render_interactive_button_widget(widget: dict[str, Any]) -> str:
     wid = widget.get("id") or "button"
     start = float(widget.get("startSeconds") or 0)
     duration = float(widget.get("durationSeconds") or 0)
     label = str(widget.get("label") or widget.get("copy") or "Button").strip() or "Button"
+    targets = _action_targets(widget)
+    targets_attr = _esc(",".join(targets)) if targets else ""
     return (
         f'<div class="widget interactive-button-widget" data-widget '
         f'data-id="{_esc(str(wid))}" data-start="{start}" data-duration="{duration}" '
-        f'data-transition-in="none" data-transition-out="none" data-transition-ms="0">'
+        f'data-transition-in="none" data-transition-out="none" data-transition-ms="0" '
+        f'data-target-regions="{targets_attr}">'
         f"{_esc(label)}"
         f"</div>"
     )
@@ -168,6 +187,16 @@ def _esc(value: str) -> str:
     )
 
 
+def _layer_style(geometry: dict[str, int] | None) -> str:
+    if not geometry:
+        return ""
+    return (
+        f"left:{geometry['left']}px;top:{geometry['top']}px;"
+        f"width:{geometry['width']}px;height:{geometry['height']}px;"
+        f"z-index:{geometry.get('zIndex', 0)};"
+    )
+
+
 def build_layer_html(
     *,
     region_name: str,
@@ -175,6 +204,7 @@ def build_layer_html(
     assets: dict[str, dict[str, Any]],
     exhibit_dir: Path,
     media_dir: Path,
+    geometry: dict[str, int] | None = None,
 ) -> str:
     widgets = region.get("widgets") or []
     parts: list[str] = []
@@ -189,6 +219,14 @@ def build_layer_html(
             parts.append(render_interactive_button_widget(widget))
             continue
         if wtype == "spacer":
+            sid = widget.get("id") or "spacer"
+            sstart = float(widget.get("startSeconds") or 0)
+            sdur = float(widget.get("durationSeconds") or 0)
+            parts.append(
+                f'<div class="widget spacer-widget" data-widget data-id="{_esc(str(sid))}" '
+                f'data-start="{sstart}" data-duration="{sdur}" data-transition-in="none" '
+                f'data-transition-out="none" data-transition-ms="0"></div>'
+            )
             continue
 
         asset_id = str(widget.get("asset") or "").strip()
@@ -218,13 +256,40 @@ def build_layer_html(
         else:
             parts.append(render_image_widget(widget, rel))
 
-    return f'<div class="layer" id="layer-{_esc(region_name)}">{"".join(parts)}</div>'
+    style = _layer_style(geometry)
+    style_attr = f' style="{style}"' if style else ""
+    habitat_attr = ""
+    if region_name.startswith("pic-"):
+        habitat_attr = f' data-habitat="{_esc(region_name.removeprefix("pic-"))}"'
+    drop_attr = ""
+    if region_name.startswith("drop-"):
+        drop_attr = ' data-drop-target="1"'
+    return (
+        f'<div class="layer" id="layer-{_esc(region_name)}"{habitat_attr}{drop_attr}'
+        f"{style_attr}>{''.join(parts)}</div>"
+    )
 
 
 def layer_order_for_timeline(timeline: dict[str, Any]) -> tuple[str, ...]:
     template = str(timeline.get("template") or "").strip()
     regions = timeline.get("regions") or {}
     region_names = set(regions.keys()) if isinstance(regions, dict) else set()
+    puzzle_keys = {
+        "puzzle-board",
+        "pic-coral",
+        "btn-word-1",
+    }
+    if template == "reef-puzzle-interactive" or region_names & puzzle_keys:
+        geometry = region_geometry_for_timeline(timeline)
+        return tuple(
+            name
+            for name, _ in sorted(
+                geometry.items(),
+                key=lambda item: (int(item[1].get("zIndex", 0)), item[0]),
+            )
+        )
+    if template == "html-interactive" or region_names == {"html"}:
+        return ("html",)
     if template == "glance-and-match" or region_names & {
         "hero",
         "hero-bg",
@@ -274,6 +339,8 @@ def _layer_order_with_extras(
     if not extras:
         return base
     return base + tuple(extras)
+
+
 def render_exhibit(
     slug: str,
     *,
@@ -308,13 +375,32 @@ def render_exhibit(
     shutil.copy2(STATIC_DIR / "player.css", out_dir / "player.css")
     shutil.copy2(STATIC_DIR / "player.js", out_dir / "player.js")
 
+    template_pre = str(timeline.get("template") or "").strip()
+    regions_pre = timeline.get("regions") or {}
+    if template_pre == "html-interactive" or (
+        isinstance(regions_pre, dict) and set(regions_pre.keys()) == {"html"}
+    ):
+        # HTML packages reference sibling images by relative path in the preview iframe.
+        for asset in manifest.get("assets") or []:
+            if not isinstance(asset, dict):
+                continue
+            src = resolve_asset_file(exhibit_dir, asset)
+            if src is not None:
+                copy_media(src, media_dir)
+
     regions = timeline.get("regions") or {}
+    template = str(timeline.get("template") or "").strip()
+    region_names = set(regions.keys()) if isinstance(regions, dict) else set()
     layer_order = layer_order_for_timeline(timeline)
+    geometry_map = region_geometry_for_timeline(timeline)
     layers_html: list[str] = []
     for name in layer_order:
         region = regions.get(name)
         if not isinstance(region, dict):
-            layers_html.append(f'<div class="layer" id="layer-{name}"></div>')
+            geo = geometry_map.get(name)
+            style = _layer_style(geo)
+            style_attr = f' style="{style}"' if style else ""
+            layers_html.append(f'<div class="layer" id="layer-{name}"{style_attr}></div>')
             continue
         layers_html.append(
             build_layer_html(
@@ -323,14 +409,22 @@ def render_exhibit(
                 assets=assets,
                 exhibit_dir=exhibit_dir,
                 media_dir=media_dir,
+                geometry=geometry_map.get(name),
             )
         )
 
-    stage_class = (
-        "glance-and-match"
-        if ("hero" in layer_order or "hero-bg" in layer_order)
-        else "layered-stills"
-    )
+    if template == "reef-puzzle-interactive" or region_names & {
+        "puzzle-board",
+        "pic-coral",
+        "btn-word-1",
+    }:
+        stage_class = "reef-puzzle-interactive"
+    elif template == "html-interactive" or region_names == {"html"}:
+        stage_class = "html-interactive"
+    elif "hero" in layer_order or "hero-bg" in layer_order:
+        stage_class = "glance-and-match"
+    else:
+        stage_class = "layered-stills"
     preview_cfg = {
         "slug": slug,
         "durationSeconds": loop_seconds,
@@ -340,7 +434,11 @@ def render_exhibit(
         "height": height,
         "template": str(timeline.get("template") or stage_class),
     }
-    hud = '<div id="hud">t=0.0s</div>' if show_hud else ""
+    hud = (
+        ""
+        if (template == "html-interactive" or region_names == {"html"})
+        else ('<div id="hud">t=0.0s</div>' if show_hud else "")
+    )
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
