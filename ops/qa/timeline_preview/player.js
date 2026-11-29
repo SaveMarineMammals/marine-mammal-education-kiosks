@@ -95,7 +95,8 @@
           placed.add(name);
         });
         if (hud) {
-          hud.textContent = `placed: ${placed.size}/8 regions advanced`;
+          const labels = placed.size;
+          hud.textContent = `matched labels: ${labels}`;
         }
       });
     });

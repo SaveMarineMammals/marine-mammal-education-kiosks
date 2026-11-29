@@ -2,9 +2,9 @@
 
 ## Intent
 
-Full-screen native touch puzzle (1920×1080): tap habitat buttons to place pieces
-on the Belize reef map and read facts. **No HTML widgets** — Interactive Button
-+ image + text only (Arexibo-safe).
+Full-screen native **picture / word match** (1920×1080): four habitat photos and
+shuffled word buttons; tap a word to reveal the label under the correct picture.
+**No HTML widgets** — Interactive Button + image + text only (Arexibo-safe).
 
 ## Regions
 

@@ -3,11 +3,11 @@ id: "00000000-0000-4000-8000-000000000006"
 slug: marine-life-puzzle
 title: Marine Life Puzzle — Belize Barrier Reef
 status: draft
-version: 0.3.0
+version: 0.4.0
 summary: >
-  Full-screen native touch puzzle: visitors tap habitat buttons to place coral,
-  seagrass, mangrove, and reef-life pieces on a Belize Barrier Reef map and read
-  facts via Interactive Button Next Widget actions (no HTML packages).
+  Full-screen native picture-word puzzle: four reef habitat photos and shuffled
+  word buttons; tapping a word reveals the label under the correct photo for
+  self-check matching (Interactive Button only, no HTML).
 species:
   - Acropora palmata
   - Rhizophora mangle

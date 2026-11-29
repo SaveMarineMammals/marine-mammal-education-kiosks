@@ -1,5 +1,6 @@
-# Marine Life Puzzle — native full-screen touch (no HTML)
-# Tap tray buttons to place habitat pieces and reveal facts (Next Widget on slots + facts).
+# Marine Life Puzzle — picture / word match (native touch, no HTML)
+# Four habitat photos across the top; tap a shuffled word to lock the label
+# under the picture it belongs to.
 
 layoutId: marine-life-puzzle-interactive
 template: reef-puzzle-interactive
@@ -30,9 +31,7 @@ regions:
         effect: none
         copy: |
           Marine Life Puzzle
-          Belize Barrier Reef
-
-          Tap a habitat button below to place it on the map
+          Match each word to its habitat picture
 
   puzzle-progress:
     widgets:
@@ -44,145 +43,129 @@ regions:
         transitionOut: none
         effect: none
         copy: |
-          0 of 4 placed
+          0 of 4 matched
 
-  slot-coral:
+  pic-coral:
     widgets:
-      - id: slot-coral-empty
-        type: spacer
-        startSeconds: 0
-        durationSeconds: 3600
-      - id: slot-coral-piece
+      - id: photo-coral
         type: image
         asset: graphic-piece-coral-placed
-        startSeconds: 3600
+        startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
 
-  slot-seagrass:
+  pic-seagrass:
     widgets:
-      - id: slot-seagrass-empty
-        type: spacer
-        startSeconds: 0
-        durationSeconds: 3600
-      - id: slot-seagrass-piece
+      - id: photo-seagrass
         type: image
         asset: graphic-piece-seagrass-placed
-        startSeconds: 3600
+        startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
 
-  slot-mangrove:
+  pic-mangrove:
     widgets:
-      - id: slot-mangrove-empty
-        type: spacer
-        startSeconds: 0
-        durationSeconds: 3600
-      - id: slot-mangrove-piece
+      - id: photo-mangrove
         type: image
         asset: graphic-piece-mangrove-placed
-        startSeconds: 3600
+        startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
 
-  slot-reef-life:
+  pic-reef-life:
     widgets:
-      - id: slot-life-empty
-        type: spacer
-        startSeconds: 0
-        durationSeconds: 3600
-      - id: slot-life-piece
+      - id: photo-reef-life
         type: image
         asset: graphic-piece-reef-life-placed
-        startSeconds: 3600
+        startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
 
-  fact-coral:
+  label-coral:
     widgets:
-      - id: fact-coral-hidden
-        type: spacer
+      - id: label-coral-empty
+        type: text
         startSeconds: 0
         durationSeconds: 3600
-      - id: fact-coral-text
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-coral-matched
         type: text
         startSeconds: 3600
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
         effect: none
-        copy: |
-          Coral Reef
+        copy: Coral Reef
 
-          - Tiny animals build hard coral homes
-          - Corals give fish shelter and hold the reef together
-
-  fact-seagrass:
+  label-seagrass:
     widgets:
-      - id: fact-seagrass-hidden
-        type: spacer
+      - id: label-seagrass-empty
+        type: text
         startSeconds: 0
         durationSeconds: 3600
-      - id: fact-seagrass-text
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-seagrass-matched
         type: text
         startSeconds: 3600
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
         effect: none
-        copy: |
-          Seagrass Beds
+        copy: Seagrass Beds
 
-          - Shallow grass meadows feed manatees
-          - Baby fish hide in blades before they swim offshore
-
-  fact-mangrove:
+  label-mangrove:
     widgets:
-      - id: fact-mangrove-hidden
-        type: spacer
+      - id: label-mangrove-empty
+        type: text
         startSeconds: 0
         durationSeconds: 3600
-      - id: fact-mangrove-text
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-mangrove-matched
         type: text
         startSeconds: 3600
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
         effect: none
-        copy: |
-          Mangrove Shore
+        copy: Mangrove Shore
 
-          - Stilt roots catch mud and soften storms
-          - Clear water reaches the reef from the coast
-
-  fact-reef-life:
+  label-reef-life:
     widgets:
-      - id: fact-life-hidden
-        type: spacer
+      - id: label-reef-life-empty
+        type: text
         startSeconds: 0
         durationSeconds: 3600
-      - id: fact-life-text
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: "?"
+      - id: label-reef-life-matched
         type: text
         startSeconds: 3600
         durationSeconds: 3600
         transitionIn: none
         transitionOut: none
         effect: none
-        copy: |
-          Reef Life
+        copy: Reef Life
 
-          - Parrotfish and groupers keep the food web in balance
-          - Choose reef-safe sunscreen and keep trash out of the water
-
-  btn-coral:
+  btn-word-1:
     widgets:
-      - id: btn-place-coral
+      - id: pick-mangrove
         type: interactive-button
-        label: Place Coral Reef
+        label: Mangrove Shore
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
@@ -190,16 +173,13 @@ regions:
         actions:
           - type: next
             trigger: touch
-            targetRegion: slot-coral
-          - type: next
-            trigger: touch
-            targetRegion: fact-coral
+            targetRegion: label-mangrove
 
-  btn-seagrass:
+  btn-word-2:
     widgets:
-      - id: btn-place-seagrass
+      - id: pick-coral
         type: interactive-button
-        label: Place Seagrass
+        label: Coral Reef
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
@@ -207,16 +187,13 @@ regions:
         actions:
           - type: next
             trigger: touch
-            targetRegion: slot-seagrass
-          - type: next
-            trigger: touch
-            targetRegion: fact-seagrass
+            targetRegion: label-coral
 
-  btn-mangrove:
+  btn-word-3:
     widgets:
-      - id: btn-place-mangrove
+      - id: pick-reef-life
         type: interactive-button
-        label: Place Mangrove
+        label: Reef Life
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
@@ -224,16 +201,13 @@ regions:
         actions:
           - type: next
             trigger: touch
-            targetRegion: slot-mangrove
-          - type: next
-            trigger: touch
-            targetRegion: fact-mangrove
+            targetRegion: label-reef-life
 
-  btn-reef-life:
+  btn-word-4:
     widgets:
-      - id: btn-place-reef-life
+      - id: pick-seagrass
         type: interactive-button
-        label: Place Reef Life
+        label: Seagrass Beds
         startSeconds: 0
         durationSeconds: 3600
         transitionIn: none
@@ -241,10 +215,24 @@ regions:
         actions:
           - type: next
             trigger: touch
-            targetRegion: slot-reef-life
-          - type: next
-            trigger: touch
-            targetRegion: fact-reef-life
+            targetRegion: label-seagrass
+
+  puzzle-hint:
+    widgets:
+      - id: how-to-play
+        type: text
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        effect: none
+        copy: |
+          Look at each picture on the Belize Barrier Reef.
+
+          Tap the word that names the habitat. The label appears under the
+          correct photo so you can check your answer.
+
+          When all four labels show, every piece of the reef ecosystem is named.
 
 cueSheet:
-  - { t: 0, action: "board + tray buttons; tap places piece and shows fact" }
+  - { t: 0, action: "four photos; tap shuffled words to reveal labels under photos" }

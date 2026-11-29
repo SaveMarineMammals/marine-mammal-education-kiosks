@@ -267,8 +267,8 @@ def layer_order_for_timeline(timeline: dict[str, Any]) -> tuple[str, ...]:
     region_names = set(regions.keys()) if isinstance(regions, dict) else set()
     puzzle_keys = {
         "puzzle-board",
-        "slot-coral",
-        "btn-coral",
+        "pic-coral",
+        "btn-word-1",
     }
     if template == "reef-puzzle-interactive" or region_names & puzzle_keys:
         geometry = region_geometry_for_timeline(timeline)
@@ -406,7 +406,8 @@ def render_exhibit(
 
     if template == "reef-puzzle-interactive" or region_names & {
         "puzzle-board",
-        "btn-coral",
+        "pic-coral",
+        "btn-word-1",
     }:
         stage_class = "reef-puzzle-interactive"
     elif template == "html-interactive" or region_names == {"html"}:

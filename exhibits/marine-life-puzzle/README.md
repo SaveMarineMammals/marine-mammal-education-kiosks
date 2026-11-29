@@ -1,26 +1,21 @@
-# Marine Life Puzzle — Belize Barrier Reef
+# Marine Life Puzzle — picture / word match
 
-**Full-screen native touch puzzle** on the kiosk display. Visitors tap habitat
-buttons to place coral, seagrass, mangrove, and reef-life pieces on the map;
-each tap reveals the piece and a short fact band. **No HTML packages** — only
-Xibo Interactive Button, image, and text widgets (Arexibo-safe).
+**Native full-screen touch** kiosk game: four Belize reef habitat **photos** on
+top, four **word buttons** shuffled below. Visitors choose the word that matches
+each picture; the label appears under the **correct** photo (self-check).
 
-## Interaction model
+## How it works
 
-| Button | Slot region | Fact region |
-| --- | --- | --- |
-| Place Coral Reef | `slot-coral` | `fact-coral` |
-| Place Seagrass | `slot-seagrass` | `fact-seagrass` |
-| Place Mangrove | `slot-mangrove` | `fact-mangrove` |
-| Place Reef Life | `slot-reef-life` | `fact-reef-life` |
+| Photos (fixed order) | Word buttons (shuffled) |
+| --- | --- |
+| Coral, seagrass, mangrove, reef life | Mangrove, Coral, Reef Life, Seagrass |
 
-Each button fires **two** Next Widget actions (slot playlist + fact playlist).
+Each Interactive Button runs **Next Widget** on the matching `label-*` playlist
+(`?` then the habitat name).
 
 ## Template
 
-`reef-puzzle-interactive` — see
-[`framework/layout-templates/reef-puzzle-interactive/`](../../framework/layout-templates/reef-puzzle-interactive/README.md)
-and geometry in `tools/xibo_layout.py`.
+`reef-puzzle-interactive` — geometry in `tools/xibo_layout.py`.
 
 ## Local preview
 
@@ -28,10 +23,4 @@ and geometry in `tools/xibo_layout.py`.
 python ops/qa/ci_timeline_preview.py --exhibit marine-life-puzzle
 ```
 
-In the Chromium preview, click tray buttons to simulate native Next Widget advances.
-
-## CMS preview sync
-
-```bash
-python tools/sync_cms.py --preview --exhibit marine-life-puzzle --dry-run
-```
+Click word buttons in Chromium to simulate label reveals.

@@ -1,33 +1,24 @@
 # Marine Life Puzzle — author copy reference
 
-Plain text only for any CMS text widgets. The live puzzle UI is in `puzzle-app.html`.
+Plain text only for CMS text widgets.
 
 ## On-screen title
 
-Marine Life Puzzle  
-Drag each piece onto the Belize Barrier Reef map. Learn what every habitat does.
+Marine Life Puzzle
+Match each word to its habitat picture.
 
-## Per-piece facts (shown when snapped)
+## Habitat labels (matched state)
 
-### Coral Reef
-Tiny animals build hard coral homes. Corals give fish shelter and hold the reef together.
+- Coral Reef
+- Seagrass Beds
+- Mangrove Shore
+- Reef Life
 
-### Seagrass Beds
-Shallow grass meadows feed manatees and hide baby fish before they swim offshore.
+## How-to band
 
-### Mangrove Shore
-Stilt roots catch mud and soften storms so clear water reaches the reef.
+Look at each picture on the Belize Barrier Reef. Tap the word that names the
+habitat. The label appears under the correct photo so you can check your answer.
 
-### Reef Life
-Parrotfish, groupers, and rays graze and hunt so the reef stays in balance.
+## Win / complete
 
-## Win message
-
-Every piece fits together: coral builds the reef, seagrass feeds manatees, mangroves
-filter the coast, and reef animals keep the food web in balance.
-
-Choose reef-safe sunscreen and keep trash out of the water.
-
-## Idle / attract
-
-After 120s without touch, return to attract playlist per `schedule/intent.yaml`.
+When all four labels show, every piece of the reef ecosystem is named.

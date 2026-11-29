@@ -106,11 +106,11 @@ class FillPlaylistTests(unittest.TestCase):
 
     def test_reef_puzzle_geometry(self) -> None:
         geom = xibo_layout.region_geometry_for_timeline(
-            {"template": "reef-puzzle-interactive", "regions": {"puzzle-board": {}, "btn-coral": {}}}
+            {"template": "reef-puzzle-interactive", "regions": {"puzzle-board": {}, "pic-coral": {}}}
         )
         self.assertIn("puzzle-board", geom)
         self.assertEqual(geom["puzzle-board"]["width"], 1920)
-        self.assertIn("btn-coral", geom)
+        self.assertIn("pic-coral", geom)
 
     def test_interactive_button_multiple_actions(self) -> None:
         client = MagicMock()
