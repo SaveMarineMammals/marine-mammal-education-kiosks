@@ -258,7 +258,16 @@ def build_layer_html(
 
     style = _layer_style(geometry)
     style_attr = f' style="{style}"' if style else ""
-    return f'<div class="layer" id="layer-{_esc(region_name)}"{style_attr}>{"".join(parts)}</div>'
+    habitat_attr = ""
+    if region_name.startswith("pic-"):
+        habitat_attr = f' data-habitat="{_esc(region_name.removeprefix("pic-"))}"'
+    drop_attr = ""
+    if region_name.startswith("drop-"):
+        drop_attr = ' data-drop-target="1"'
+    return (
+        f'<div class="layer" id="layer-{_esc(region_name)}"{habitat_attr}{drop_attr}'
+        f"{style_attr}>{''.join(parts)}</div>"
+    )
 
 
 def layer_order_for_timeline(timeline: dict[str, Any]) -> tuple[str, ...]:

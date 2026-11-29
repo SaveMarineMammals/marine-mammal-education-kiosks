@@ -296,6 +296,13 @@
           const slot = activeZone.querySelector("[data-slot]");
           const hw = activeZone.querySelector(".hover-word");
           hw.textContent = "";
+          const expected = activeZone.dataset.habitat;
+          const got = chip.dataset.habitat;
+          if (expected !== got) {
+            progressEl.textContent = "Try another picture for that word.";
+            activeZone = null;
+            return;
+          }
           if (!activeZone.classList.contains("matched")) {
             slot.textContent = chip.dataset.word;
             slot.classList.remove("preview");

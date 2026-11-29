@@ -428,12 +428,18 @@ body {
   transform: translate(-50%, -50%);
 }
 
+#stage.reef-puzzle-interactive .interactive-button-widget.pick-selected {
+  outline: 4px solid #facc15;
+  outline-offset: 2px;
+}
+
 #stage.reef-puzzle-interactive .interactive-button-widget.dragging {
   opacity: 0.5;
 }
 
 #stage.reef-puzzle-interactive .interactive-button-widget {
   pointer-events: auto;
+  touch-action: none;
   cursor: grab;
   display: flex;
   align-items: center;

@@ -57,6 +57,10 @@ REEF_PUZZLE_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
     "btn-word-3": {"left": 960, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "btn-word-4": {"left": 1380, "top": 640, "width": 380, "height": 120, "zIndex": 5},
     "puzzle-hint": {"left": 120, "top": 800, "width": 1680, "height": 220, "zIndex": 4},
+    "drop-coral": {"left": 120, "top": 130, "width": 380, "height": 380, "zIndex": 6},
+    "drop-seagrass": {"left": 540, "top": 130, "width": 380, "height": 380, "zIndex": 6},
+    "drop-mangrove": {"left": 960, "top": 130, "width": 380, "height": 380, "zIndex": 6},
+    "drop-reef-life": {"left": 1380, "top": 130, "width": 380, "height": 380, "zIndex": 6},
 }
 
 REEF_PUZZLE_REGION_KEYS = frozenset(REEF_PUZZLE_INTERACTIVE_REGIONS)
@@ -634,6 +638,7 @@ def publish_exhibit_layout(
 
     region_playlists: dict[str, int] = {}
     region_ids: dict[str, int] = {}
+    cms_widget_ids: dict[tuple[str, str], int] = {}
     pending_actions: list[dict[str, Any]] = []
 
     def ensure_region(name: str, geometry: dict[str, int]) -> int:
@@ -714,6 +719,10 @@ def publish_exhibit_layout(
                 layout_duration=layout_duration,
             )
             for created in created_widgets:
+                timeline_key = str(created.get("id") or "").strip()
+                widget_id = created.get("widget_id")
+                if timeline_key and widget_id:
+                    cms_widget_ids[(rname, timeline_key)] = int(widget_id)
                 action_list = created.get("actions")
                 if not isinstance(action_list, list) or not action_list:
                     single = created.get("action")
@@ -746,6 +755,21 @@ def publish_exhibit_layout(
             raise PipelineError(
                 f"interactive action targetRegion {target_region!r} was not created"
             )
+        target_widget_key = str(action.get("targetWidget") or "").strip()
+        resolved_widget_id = action.get("widgetId")
+        if action_type.lower() == "navwidget":
+            if not target_region or not target_widget_key:
+                raise PipelineError(
+                    "navWidget action requires targetRegion and targetWidget "
+                    f"(from widget {pending.get('timeline_id')!r})"
+                )
+            lookup = cms_widget_ids.get((target_region, target_widget_key))
+            if lookup is None:
+                raise PipelineError(
+                    f"navWidget target {target_region!r}/{target_widget_key!r} "
+                    f"has no CMS widget id"
+                )
+            resolved_widget_id = lookup
         try:
             client.add_layout_action(
                 layout_id=draft_layout_id,
@@ -755,7 +779,7 @@ def publish_exhibit_layout(
                 source="widget",
                 source_id=int(source_widget_id),
                 trigger_type=trigger,
-                widget_id=action.get("widgetId"),
+                widget_id=resolved_widget_id,
                 layout_code=action.get("layoutCode"),
             )
             LOG.info(

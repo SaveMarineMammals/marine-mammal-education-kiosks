@@ -1,239 +1,797 @@
 # Marine Life Puzzle — native picture / word (Arexibo-safe)
-# Tap a word to reveal the label under the correct photo.
-# Drag-and-drop: Chromium timeline preview (player.js) or timeline-html-drag.yaml
-# on an HTML-capable Xibo player only.
+# Drag words in Chromium timeline preview (player.js). On the kiosk: touch a word,
+# then touch the matching habitat photo (transparent drop targets).
 
 layoutId: marine-life-puzzle-interactive
 template: reef-puzzle-interactive
 durationSeconds: 3600
 layoutHoldSeconds: 3600
 loop: false
-resolution: { width: 1920, height: 1080 }
-
+resolution:
+  width: 1920
+  height: 1080
 regions:
   puzzle-board:
     widgets:
-      - id: board-bg
-        type: image
-        asset: bg-board-full
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-
+    - id: board-bg
+      type: image
+      asset: bg-board-full
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
   puzzle-title:
     widgets:
-      - id: title-block
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: |
-          Marine Life Puzzle
-          Match each word to its habitat picture
+    - id: title-block
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: 'Marine Life Puzzle
 
+        Match each word to its habitat picture'
   puzzle-progress:
     widgets:
-      - id: progress-hint
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: |
-          0 of 4 matched
-
+    - id: progress-hint
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: 0 of 4 matched
+    - id: progress-try-again
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Not that picture. Pick another word and try again.
   pic-coral:
     widgets:
-      - id: photo-coral
-        type: image
-        asset: photo-habitat-coral
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-
+    - id: photo-coral
+      type: image
+      asset: photo-habitat-coral
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
   pic-seagrass:
     widgets:
-      - id: photo-seagrass
-        type: image
-        asset: photo-habitat-seagrass
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-
+    - id: photo-seagrass
+      type: image
+      asset: photo-habitat-seagrass
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
   pic-mangrove:
     widgets:
-      - id: photo-mangrove
-        type: image
-        asset: photo-habitat-mangrove
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-
+    - id: photo-mangrove
+      type: image
+      asset: photo-habitat-mangrove
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
   pic-reef-life:
     widgets:
-      - id: photo-reef-life
-        type: image
-        asset: graphic-piece-reef-life-placed
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-
+    - id: photo-reef-life
+      type: image
+      asset: graphic-piece-reef-life-placed
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
   label-coral:
     widgets:
-      - id: label-coral-empty
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: "?"
-      - id: label-coral-matched
-        type: text
-        startSeconds: 3600
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: Coral Reef
-
+    - id: label-coral-empty
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: '?'
+    - id: label-coral-matched
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Coral Reef
+  drop-coral:
+    widgets:
+    - id: drop-coral-idle
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+    - id: arm-coral-on-coral
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: label-coral
+      - type: next
+        trigger: touch
+        targetRegion: btn-word-2
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-seagrass-on-coral
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-mangrove-on-coral
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-reef-life-on-coral
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
   label-seagrass:
     widgets:
-      - id: label-seagrass-empty
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: "?"
-      - id: label-seagrass-matched
-        type: text
-        startSeconds: 3600
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: Seagrass Beds
-
+    - id: label-seagrass-empty
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: '?'
+    - id: label-seagrass-matched
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Seagrass Beds
+  drop-seagrass:
+    widgets:
+    - id: drop-seagrass-idle
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+    - id: arm-coral-on-seagrass
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-seagrass-on-seagrass
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: label-seagrass
+      - type: next
+        trigger: touch
+        targetRegion: btn-word-4
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-mangrove-on-seagrass
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-reef-life-on-seagrass
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
   label-mangrove:
     widgets:
-      - id: label-mangrove-empty
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: "?"
-      - id: label-mangrove-matched
-        type: text
-        startSeconds: 3600
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: Mangrove Shore
-
+    - id: label-mangrove-empty
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: '?'
+    - id: label-mangrove-matched
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Mangrove Shore
+  drop-mangrove:
+    widgets:
+    - id: drop-mangrove-idle
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+    - id: arm-coral-on-mangrove
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-seagrass-on-mangrove
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-mangrove-on-mangrove
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: label-mangrove
+      - type: next
+        trigger: touch
+        targetRegion: btn-word-1
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-reef-life-on-mangrove
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
   label-reef-life:
     widgets:
-      - id: label-reef-life-empty
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: "?"
-      - id: label-reef-life-matched
-        type: text
-        startSeconds: 3600
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: Reef Life
-
+    - id: label-reef-life-empty
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: '?'
+    - id: label-reef-life-matched
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Reef Life
+  drop-reef-life:
+    widgets:
+    - id: drop-reef-life-idle
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+    - id: arm-coral-on-reef-life
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-seagrass-on-reef-life
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-mangrove-on-reef-life
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-progress
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
+    - id: arm-reef-life-on-reef-life
+      type: interactive-button
+      label: ' '
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: next
+        trigger: touch
+        targetRegion: label-reef-life
+      - type: next
+        trigger: touch
+        targetRegion: btn-word-3
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: drop-coral-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: drop-seagrass-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: drop-mangrove-idle
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: drop-reef-life-idle
   btn-word-1:
     widgets:
-      - id: pick-mangrove
-        type: interactive-button
-        label: Mangrove Shore
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        actions:
-          - type: next
-            trigger: touch
-            targetRegion: label-mangrove
-
+    - id: pick-mangrove
+      type: interactive-button
+      label: Mangrove Shore
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: arm-mangrove-on-coral
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: arm-mangrove-on-seagrass
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: arm-mangrove-on-mangrove
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: arm-mangrove-on-reef-life
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-hint
+    - id: pick-mangrove-used
+      type: spacer
+      startSeconds: 3600
+      durationSeconds: 3600
   btn-word-2:
     widgets:
-      - id: pick-coral
-        type: interactive-button
-        label: Coral Reef
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        actions:
-          - type: next
-            trigger: touch
-            targetRegion: label-coral
-
+    - id: pick-coral
+      type: interactive-button
+      label: Coral Reef
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: arm-coral-on-coral
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: arm-coral-on-seagrass
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: arm-coral-on-mangrove
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: arm-coral-on-reef-life
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-hint
+    - id: pick-coral-used
+      type: spacer
+      startSeconds: 3600
+      durationSeconds: 3600
   btn-word-3:
     widgets:
-      - id: pick-reef-life
-        type: interactive-button
-        label: Reef Life
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        actions:
-          - type: next
-            trigger: touch
-            targetRegion: label-reef-life
-
+    - id: pick-reef-life
+      type: interactive-button
+      label: Reef Life
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: arm-reef-life-on-coral
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: arm-reef-life-on-seagrass
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: arm-reef-life-on-mangrove
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: arm-reef-life-on-reef-life
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-hint
+    - id: pick-reef-life-used
+      type: spacer
+      startSeconds: 3600
+      durationSeconds: 3600
   btn-word-4:
     widgets:
-      - id: pick-seagrass
-        type: interactive-button
-        label: Seagrass Beds
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        actions:
-          - type: next
-            trigger: touch
-            targetRegion: label-seagrass
-
+    - id: pick-seagrass
+      type: interactive-button
+      label: Seagrass Beds
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      actions:
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-coral
+        targetWidget: arm-seagrass-on-coral
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-seagrass
+        targetWidget: arm-seagrass-on-seagrass
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-mangrove
+        targetWidget: arm-seagrass-on-mangrove
+      - type: navWidget
+        trigger: touch
+        targetRegion: drop-reef-life
+        targetWidget: arm-seagrass-on-reef-life
+      - type: next
+        trigger: touch
+        targetRegion: puzzle-hint
+    - id: pick-seagrass-used
+      type: spacer
+      startSeconds: 3600
+      durationSeconds: 3600
   puzzle-hint:
     widgets:
-      - id: how-to-play
-        type: text
-        startSeconds: 0
-        durationSeconds: 3600
-        transitionIn: none
-        transitionOut: none
-        effect: none
-        copy: |
-          Look at each habitat photo.
+    - id: how-to-play
+      type: text
+      startSeconds: 0
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: 'Touch and hold a word, drag it onto a habitat photo, and release.
 
-          On this display: tap the word that matches the picture (the label
-          appears under the correct photo).
+        Or touch a word, then touch the picture it belongs to.
 
-          In the Chromium layout preview you can drag words onto photos instead.
-
+        A preview of the word appears as you drag over each photo.'
+    - id: now-touch-pic
+      type: text
+      startSeconds: 3600
+      durationSeconds: 3600
+      transitionIn: none
+      transitionOut: none
+      effect: none
+      copy: Now touch the habitat picture that matches your word.
 cueSheet:
-  - { t: 0, action: "four photos; tap or (preview) drag words to labels" }
+- t: 0
+  action: drag or pick word then touch picture; labels lock on correct match
