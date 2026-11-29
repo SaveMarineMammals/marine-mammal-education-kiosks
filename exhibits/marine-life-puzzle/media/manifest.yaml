@@ -14,6 +14,19 @@ assets:
       - role:puzzle-board
     preview: bg-board-full-thumb.jpg
 
+  - id: photo-habitat-coral
+    role: habitat-photo
+    filename: photo-habitat-coral.jpg
+    sha256: "08f6642844f9eb42fc7eba608c11bfa8729cbfffe1b68a985d4abd3dabb33baa"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-coral.jpg
+    mime: image/jpeg
+    bytes: 591810
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:coral
+    preview: photo-habitat-coral-thumb.jpg
+
   - id: graphic-piece-coral-placed
     role: puzzle-piece
     filename: graphic-piece-coral-placed.png
