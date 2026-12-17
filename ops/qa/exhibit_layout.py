@@ -40,6 +40,27 @@ HTML_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
     "html": {"left": 0, "top": 0, "width": 1920, "height": 1080, "zIndex": 0},
 }
 
+REEF_PUZZLE_INTERACTIVE_REGIONS: dict[str, dict[str, int]] = {
+    "puzzle-board": {"left": 0, "top": 0, "width": 1920, "height": 1080, "zIndex": 0},
+    "pic-coral": {"left": 120, "top": 130, "width": 380, "height": 380, "zIndex": 2},
+    "pic-seagrass": {"left": 540, "top": 130, "width": 380, "height": 380, "zIndex": 2},
+    "pic-mangrove": {"left": 960, "top": 130, "width": 380, "height": 380, "zIndex": 2},
+    "pic-reef-life": {"left": 1380, "top": 130, "width": 380, "height": 380, "zIndex": 2},
+    "label-coral": {"left": 120, "top": 520, "width": 380, "height": 72, "zIndex": 3},
+    "label-seagrass": {"left": 540, "top": 520, "width": 380, "height": 72, "zIndex": 3},
+    "label-mangrove": {"left": 960, "top": 520, "width": 380, "height": 72, "zIndex": 3},
+    "label-reef-life": {"left": 1380, "top": 520, "width": 380, "height": 72, "zIndex": 3},
+    "puzzle-title": {"left": 32, "top": 16, "width": 1200, "height": 100, "zIndex": 4},
+    "puzzle-progress": {"left": 1580, "top": 24, "width": 300, "height": 72, "zIndex": 4},
+    "btn-word-1": {"left": 120, "top": 640, "width": 380, "height": 120, "zIndex": 5},
+    "btn-word-2": {"left": 540, "top": 640, "width": 380, "height": 120, "zIndex": 5},
+    "btn-word-3": {"left": 960, "top": 640, "width": 380, "height": 120, "zIndex": 5},
+    "btn-word-4": {"left": 1380, "top": 640, "width": 380, "height": 120, "zIndex": 5},
+    "puzzle-hint": {"left": 120, "top": 800, "width": 1680, "height": 220, "zIndex": 4},
+}
+
+REEF_PUZZLE_REGION_KEYS = frozenset(REEF_PUZZLE_INTERACTIVE_REGIONS)
+
 # Optional Glance & Match overlays (ops touch demos). Native Interactive Button
 # plus a sibling playlist that Next Widget advances on tap (no HTML package).
 TOUCH_TOGGLE_REGION: dict[str, int] = {
@@ -111,6 +132,12 @@ def region_geometry_for_timeline(timeline: dict[str, Any]) -> dict[str, dict[str
         "insights-copy",
         "ticker",
     }
+    if template == "reef-puzzle-interactive" or region_names & REEF_PUZZLE_REGION_KEYS:
+        return {
+            k: v
+            for k, v in REEF_PUZZLE_INTERACTIVE_REGIONS.items()
+            if k in region_names
+        }
     if template == "glance-and-match" or region_names & glance_keys:
         if "hero-bg" in region_names or "hero-still" in region_names:
             return _with_optional_touch_toggle(GLANCE_AND_MATCH_REGIONS, region_names)
@@ -527,7 +554,13 @@ def fill_playlist_from_widgets(
             widget_id = client.add_interactive_button_widget(playlist_id, label, duration)
         elif wtype == "spacer":
             widget_id = client.add_spacer_widget(playlist_id, duration)
-        elif wtype in {"image", "html-package", ""}:
+        elif wtype == "html-package":
+            asset_id = str(widget.get("asset") or "").strip()
+            media_id = media_ids.get(asset_id)
+            if media_id is None:
+                raise PipelineError(f"No uploaded media for asset {asset_id!r}")
+            client.assign_media_to_playlist(playlist_id, media_id, duration=duration)
+        elif wtype in {"image", ""}:
             asset_id = str(widget.get("asset") or "").strip()
             media_id = media_ids.get(asset_id)
             if media_id is None:
@@ -535,12 +568,19 @@ def fill_playlist_from_widgets(
             client.assign_media_to_playlist(playlist_id, media_id, duration=duration)
         else:
             raise PipelineError(f"Unsupported timeline widget type: {wtype!r}")
+        actions_out: list[dict[str, Any]] = []
+        raw_actions = widget.get("actions")
+        if isinstance(raw_actions, list):
+            actions_out = [a for a in raw_actions if isinstance(a, dict)]
+        elif isinstance(widget.get("action"), dict):
+            actions_out = [widget["action"]]
         created.append(
             {
                 "id": widget.get("id"),
                 "type": wtype,
                 "widget_id": widget_id,
                 "action": widget.get("action"),
+                "actions": actions_out,
             }
         )
         cursor = max(cursor, start) + duration
@@ -594,6 +634,7 @@ def publish_exhibit_layout(
 
     region_playlists: dict[str, int] = {}
     region_ids: dict[str, int] = {}
+    cms_widget_ids: dict[tuple[str, str], int] = {}
     pending_actions: list[dict[str, Any]] = []
 
     def ensure_region(name: str, geometry: dict[str, int]) -> int:
@@ -674,16 +715,24 @@ def publish_exhibit_layout(
                 layout_duration=layout_duration,
             )
             for created in created_widgets:
-                action = created.get("action")
-                if not isinstance(action, dict):
-                    continue
-                pending_actions.append(
-                    {
-                        "source_widget_id": created.get("widget_id"),
-                        "timeline_id": created.get("id"),
-                        "action": action,
-                    }
-                )
+                timeline_key = str(created.get("id") or "").strip()
+                widget_id = created.get("widget_id")
+                if timeline_key and widget_id:
+                    cms_widget_ids[(rname, timeline_key)] = int(widget_id)
+                action_list = created.get("actions")
+                if not isinstance(action_list, list) or not action_list:
+                    single = created.get("action")
+                    action_list = [single] if isinstance(single, dict) else []
+                for action in action_list:
+                    if not isinstance(action, dict):
+                        continue
+                    pending_actions.append(
+                        {
+                            "source_widget_id": created.get("widget_id"),
+                            "timeline_id": created.get("id"),
+                            "action": action,
+                        }
+                    )
 
     for pending in pending_actions:
         source_widget_id = pending.get("source_widget_id")
@@ -702,6 +751,29 @@ def publish_exhibit_layout(
             raise PipelineError(
                 f"interactive action targetRegion {target_region!r} was not created"
             )
+        target_widget_key = str(action.get("targetWidget") or "").strip()
+        resolved_widget_id = action.get("widgetId")
+        if action_type.lower() == "navwidget":
+            if not target_region or not target_widget_key:
+                raise PipelineError(
+                    "navWidget action requires targetRegion and targetWidget "
+                    f"(from widget {pending.get('timeline_id')!r})"
+                )
+            lookup = cms_widget_ids.get((target_region, target_widget_key))
+            if lookup is None:
+                for (rname, tkey), wid in cms_widget_ids.items():
+                    if tkey == target_widget_key and (
+                        rname == target_region
+                        or rname.startswith(f"{target_region}-overlay-")
+                    ):
+                        lookup = wid
+                        break
+            if lookup is None:
+                raise PipelineError(
+                    f"navWidget target {target_region!r}/{target_widget_key!r} "
+                    f"has no CMS widget id"
+                )
+            resolved_widget_id = lookup
         try:
             client.add_layout_action(
                 layout_id=draft_layout_id,
@@ -711,7 +783,7 @@ def publish_exhibit_layout(
                 source="widget",
                 source_id=int(source_widget_id),
                 trigger_type=trigger,
-                widget_id=action.get("widgetId"),
+                widget_id=resolved_widget_id,
                 layout_code=action.get("layoutCode"),
             )
             LOG.info(

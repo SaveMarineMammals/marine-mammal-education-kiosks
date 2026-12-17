@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schemas/exhibit.schema.json
+id: "00000000-0000-4000-8000-000000000006"
+slug: marine-life-puzzle
+title: Marine Life Puzzle — Belize Barrier Reef
+status: draft
+version: 0.5.1
+summary: >
+  Native picture-word puzzle (Arexibo-safe): tap a word to label the matching
+  habitat photo. Optional HTML drag package (timeline-html-drag.yaml) for
+  HTML-capable players only — not facility Arexibo.
+species:
+  - Acropora palmata
+  - Rhizophora mangle
+  - Trichechus manatus
+topics:
+  - belize
+  - barrier-reef
+  - coral-reef
+  - seagrass
+  - mangroves
+  - touch
+  - ecosystems
+tags:
+  - belize
+  - reef
+  - puzzle
+  - html-interactive
+  - reef-puzzle-interactive
+  - touch
+  - drag-and-drop
+  - kids
+displayGroups:
+  - education-floor
+  - lobby
+layoutTemplate: reef-puzzle-interactive

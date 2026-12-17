@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=../../../schemas/media-manifest.schema.json
+exhibit: marine-life-puzzle
+store: media-store-primary
+assets:
+  - id: puzzle-word-drag
+    role: html-package
+    filename: puzzle-word-drag.zip
+    sha256: "9d45a2564b8d50a4fb0ad40c99d4c48f3368bd35923e3e574bf000e535eb120c"
+    uri: exhibits/marine-life-puzzle/media/assets/puzzle-word-drag.zip
+    mime: application/zip
+    bytes: 1163254
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:html-package
+
+  - id: bg-board-full
+    role: puzzle-board
+    filename: bg-board-full.jpg
+    sha256: "a185dc649a92da750cb7c5cfd7c6d18a37a974359e8c5cd823bcd6e0a18531aa"
+    uri: exhibits/marine-life-puzzle/media/assets/bg-board-full.jpg
+    mime: image/jpeg
+    bytes: 82533
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:puzzle-board
+    preview: bg-board-full-thumb.jpg
+
+  - id: photo-habitat-coral
+    role: habitat-photo
+    filename: photo-habitat-coral.jpg
+    sha256: "08f6642844f9eb42fc7eba608c11bfa8729cbfffe1b68a985d4abd3dabb33baa"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-coral.jpg
+    mime: image/jpeg
+    bytes: 591810
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:coral
+    preview: photo-habitat-coral-thumb.jpg
+
+  - id: graphic-piece-coral-placed
+    role: puzzle-piece
+    filename: graphic-piece-coral-placed.png
+    sha256: "0e5b07f3f97f58a39588d5ecc31e9c2798ff18e756532a873f3334a727420565"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-coral-placed.png
+    mime: image/png
+    bytes: 2107
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:puzzle-piece
+      - card:coral
+    preview: graphic-piece-coral-placed-thumb.jpg
+
+  - id: photo-habitat-seagrass
+    role: habitat-photo
+    filename: photo-habitat-seagrass.jpg
+    sha256: "c953fab306b2621292dc875f2144346d02a263fc4993d81cade3311b8465f3a5"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-seagrass.jpg
+    mime: image/jpeg
+    bytes: 164979
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:seagrass
+    preview: photo-habitat-seagrass-thumb.jpg
+
+  - id: graphic-piece-seagrass-placed
+    role: puzzle-piece
+    filename: graphic-piece-seagrass-placed.png
+    sha256: "3527ebbfc4bb7f2747fce8dd34f4b4d11660166b0f3ed6309b6f9da036b739c0"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-seagrass-placed.png
+    mime: image/png
+    bytes: 2109
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:puzzle-piece
+      - card:seagrass
+    preview: graphic-piece-seagrass-placed-thumb.jpg
+
+  - id: photo-habitat-mangrove
+    role: habitat-photo
+    filename: photo-habitat-mangrove.jpg
+    sha256: "40ba8b1f5e645b942e6472b54d2263a7b848927549ed146a57d6563cb214e8e3"
+    uri: exhibits/marine-life-puzzle/media/assets/photo-habitat-mangrove.jpg
+    mime: image/jpeg
+    bytes: 405668
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:habitat-photo
+      - card:mangrove
+    preview: photo-habitat-mangrove-thumb.jpg
+
+  - id: graphic-piece-mangrove-placed
+    role: puzzle-piece
+    filename: graphic-piece-mangrove-placed.png
+    sha256: "346f571eb3de4a1f8160d4a3c02058b7381e0dcf47301436abeae8202f4140bc"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-mangrove-placed.png
+    mime: image/png
+    bytes: 2502
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:puzzle-piece
+      - card:mangrove
+    preview: graphic-piece-mangrove-placed-thumb.jpg
+
+  - id: graphic-piece-reef-life-placed
+    role: puzzle-piece
+    filename: graphic-piece-reef-life-placed.png
+    sha256: "05350d1ecfbd4049e466794432dd455d203250f0fe283563b6c7f20f0b7fce9c"
+    uri: exhibits/marine-life-puzzle/media/assets/graphic-piece-reef-life-placed.png
+    mime: image/png
+    bytes: 2050
+    xiboTags:
+      - exhibit:marine-life-puzzle
+      - role:puzzle-piece
+      - card:reef-life
+    preview: graphic-piece-reef-life-placed-thumb.jpg

@@ -104,6 +104,35 @@ class FillPlaylistTests(unittest.TestCase):
         self.assertEqual(created[0]["widget_id"], 42)
         self.assertEqual(created[0]["action"]["targetRegion"], "touch-info")
 
+    def test_reef_puzzle_geometry(self) -> None:
+        geom = xibo_layout.region_geometry_for_timeline(
+            {"template": "reef-puzzle-interactive", "regions": {"puzzle-board": {}, "pic-coral": {}}}
+        )
+        self.assertIn("puzzle-board", geom)
+        self.assertEqual(geom["puzzle-board"]["width"], 1920)
+        self.assertIn("pic-coral", geom)
+
+    def test_interactive_button_multiple_actions(self) -> None:
+        client = MagicMock()
+        client.add_interactive_button_widget.return_value = 99
+        widgets = [
+            {
+                "id": "btn-coral",
+                "type": "interactive-button",
+                "label": "Place Coral",
+                "startSeconds": 0,
+                "durationSeconds": 3600,
+                "actions": [
+                    {"type": "next", "trigger": "touch", "targetRegion": "slot-coral"},
+                    {"type": "next", "trigger": "touch", "targetRegion": "fact-coral"},
+                ],
+            }
+        ]
+        created = xibo_layout.fill_playlist_from_widgets(
+            client, 9, widgets, media_ids={}, layout_duration=3600
+        )
+        self.assertEqual(len(created[0]["actions"]), 2)
+
     def test_touch_regions_in_geometry(self) -> None:
         geom = xibo_layout.region_geometry_for_timeline(
             {
