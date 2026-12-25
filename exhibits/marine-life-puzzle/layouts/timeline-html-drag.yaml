@@ -1,0 +1,26 @@
+# Marine Life Puzzle — drag words onto pictures (HTML touch package)
+# Facility Arexibo players cannot run this layout; use timeline-native-tap.yaml there.
+
+layoutId: marine-life-puzzle-drag
+template: html-interactive
+durationSeconds: 3600
+layoutHoldSeconds: 3600
+loop: false
+resolution: { width: 1920, height: 1080 }
+
+regions:
+  html:
+    widgets:
+      - id: puzzle-word-drag
+        type: html-package
+        asset: puzzle-word-drag
+        startSeconds: 0
+        durationSeconds: 3600
+        transitionIn: none
+        transitionOut: none
+        notes: >
+          Drag habitat words onto photos; label previews on hover and locks on drop.
+          Requires HTML-capable Xibo touch player (not production Arexibo-only).
+
+cueSheet:
+  - { t: 0, action: "drag word chips onto habitat photos" }

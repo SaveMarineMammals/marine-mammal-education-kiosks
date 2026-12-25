@@ -40,6 +40,23 @@ GLANCE_AND_MATCH_REGIONS = (
     "ticker",
 )
 
+REEF_PUZZLE_REQUIRED_REGIONS = (
+    "puzzle-board",
+    "puzzle-title",
+    "pic-coral",
+    "pic-seagrass",
+    "pic-mangrove",
+    "pic-reef-life",
+    "label-coral",
+    "label-seagrass",
+    "label-mangrove",
+    "label-reef-life",
+    "btn-word-1",
+    "btn-word-2",
+    "btn-word-3",
+    "btn-word-4",
+)
+
 # Markdown / rich-text markers that break Xibo plain-text widgets.
 MARKDOWN_PATTERNS = (
     re.compile(r"\*\*[^*]+\*\*"),
@@ -324,6 +341,7 @@ def validate_timeline(
             "glance-and-match",
             "layered-stills-loop",
             "html-interactive",
+            "reef-puzzle-interactive",
         }:
             errors.append("missing layouts/timeline.yaml")
         return errors
@@ -344,6 +362,20 @@ def validate_timeline(
             errors.append(
                 "html-interactive must use exactly one region named html "
                 f"(got: {', '.join(sorted(regions)) or '(none)'})"
+            )
+
+    if template == "reef-puzzle-interactive" or (
+        exhibit.get("layoutTemplate") == "reef-puzzle-interactive"
+    ):
+        missing = [name for name in REEF_PUZZLE_REQUIRED_REGIONS if name not in regions]
+        if missing:
+            errors.append(
+                "reef-puzzle-interactive missing region(s): " + ", ".join(missing)
+            )
+        forbidden = {"html"} & set(regions)
+        if forbidden:
+            errors.append(
+                "reef-puzzle-interactive must not use html region (native only)"
             )
 
     if template == "glance-and-match" or exhibit.get("layoutTemplate") == "glance-and-match":

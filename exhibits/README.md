@@ -10,5 +10,6 @@ One directory per exhibit. Slugs are **kebab-case** and must not change after pu
 | [`red-mangrove/`](red-mangrove/) | Glance & Match red mangrove / walking-tree panel |
 | [`humpback-migration/`](humpback-migration/) | Stub/example layered-stills exhibit |
 | [`touch-demo/`](touch-demo/) | Ops text-only Glance & Match + native Interactive Button |
+| [`marine-life-puzzle/`](marine-life-puzzle/) | Picture-word reef habitat match |
 
 See [docs/exhibit-authoring.md](../docs/exhibit-authoring.md) and schemas under [`schemas/`](../schemas/).
