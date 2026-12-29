@@ -1,0 +1,242 @@
+# Runbook: install the player on a new Raspberry Pi from Linux
+
+Flash a microSD card on a Linux PC, start the Pi, and confirm it is playing.
+On Windows or WSL, use [`install-player-windows.md`](install-player-windows.md) instead.
+
+One script asks for the settings and keys, downloads and checks the image, flashes the
+card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
+[`replace-pi.md`](replace-pi.md) first, then use this runbook to make the card.
+
+> **Test status (2026-12-29):** section 3 and `--config-only` were tested on Ubuntu
+> 24.04 (in WSL) with a virtual disk, dummy keys, and soak image `1.0.5-b.12`. A real
+> card and reader, the sudo password prompt, ejecting, the Fedora install command,
+> sections 4 to 6, and flashing by hand have **not** been tested on Linux yet. Update
+> this note after the first full install.
+
+## 1. Gather what you need
+
+- [ ] Raspberry Pi 5, power supply, Ethernet cable, and a microSD card (128 GB
+      recommended). See the [parts list](../../docs/facility-physical-setup.md).
+- [ ] A microSD card reader. **Everything on the card will be erased.**
+- [ ] The kiosk's **location** and **unit number**, such as `lobby` and `01`. These
+      become the hostname `kiosk-lobby-01`.
+- [ ] The **CMS key**, from the Xibo CMS settings page.
+- [ ] A **Tailscale auth key** tagged only `tag:mmek-players`. See
+      [`facility-tailscale.md`](facility-tailscale.md) section 1.
+- [ ] A CMS that is already running with Tailscale split DNS
+      ([`facility-tailscale.md`](facility-tailscale.md) section 2).
+- [ ] For the final checks, the SSH private key that matches the `KIOSK_SSH_PUBKEY`
+      repository secret.
+- [ ] Optional: the failure alert URL and token
+      ([`security-patching.md`](security-patching.md)).
+
+## 2. Install the tools (once per PC)
+
+1. Open a terminal.
+2. Run the line for your system:
+
+   ```bash
+   # Ubuntu 22.04+ or Debian 12+
+   sudo apt update && sudo apt install -y gh git python3 xz-utils eject openssh-client
+
+   # Fedora
+   sudo dnf install -y gh git python3 xz eject openssh-clients
+   ```
+
+   On other systems, install GitHub CLI, Git, Python 3.10 or newer, and `xz`.
+
+3. Sign in to GitHub and get the repository:
+
+   ```bash
+   gh auth login
+   gh repo clone SaveMarineMammals/marine-mammal-education-kiosks ~/Projects/marine-mammal-education-kiosks
+   ```
+
+Raspberry Pi Imager is not needed. The script writes and checks the card itself.
+
+## 3. Flash the card
+
+1. Insert the microSD card.
+2. Unplug other USB drives and cards, so only the right one can be chosen.
+3. Open a terminal as your **normal user**. Do not start the script with `sudo`; it
+   asks for your password when it needs it.
+4. Go to the repository and run the script:
+
+   ```bash
+   cd ~/Projects/marine-mammal-education-kiosks
+   bash ops/players/scripts/prepare-kiosk-card.sh
+   ```
+
+5. Answer the prompts. Press **Enter** to accept a value in `[brackets]`.
+
+   | Prompt | What to enter |
+   | --- | --- |
+   | Image | **Enter** for the approved release. For a test kiosk, a soak run ID |
+   | Location | Such as `lobby` |
+   | Unit number | Such as `01` |
+   | Display group | **Enter** to use the location |
+   | CMS URL | **Enter** for the facility CMS |
+   | CMS key | Paste it. Nothing appears on screen |
+   | Tailscale player key | Paste the `tskey-auth-...` key. Nothing appears on screen |
+   | Set up failure alerts? | **Enter** for no, or `yes` to add the URL and token |
+   | Disk | The name next to your card in the list, such as `/dev/sdb` |
+
+   If only a soak build is offered, no release has been approved yet. Do not use soak
+   builds in production; see [`release-player-image.md`](release-player-image.md).
+
+6. **Check the summary**, especially the disk size and name. Then type the phrase it
+   asks for, such as `ERASE /dev/sdb`. Any other answer stops without writing.
+7. Leave the card in place while the script works. There are no more questions.
+8. Wait for these lines:
+
+   ```text
+   Image written and verified.
+   Wrote and checked kiosk.conf on /dev/sdb1 (5 settings, keys not shown)
+   Card ejected. You can remove it now.
+   ==> Done: kiosk-lobby-01
+   ```
+
+   The disk name may differ, and alerts add two settings. Built-in readers may say
+   `Card unmounted` instead of `Card ejected`; both mean it is safe to remove. If you
+   see `STOPPED:`, read the message and go to [Troubleshooting](#troubleshooting).
+
+9. Remove the card. **It holds the keys in plain text until the Pi's first boot, so
+   treat it like a password.**
+
+### Useful options
+
+| Option | Effect |
+| --- | --- |
+| `--dry-run` | Asks, downloads and checks, but writes nothing to the card. Does not need sudo |
+| `--config-only` | Rewrites only `kiosk.conf` on a flashed card that has **not** been booted |
+| `--soak-run-id <id>` | Uses a test build. Find IDs with `gh run list --workflow=player-image.yml` |
+| `--release-tag <tag>` | Uses a specific release |
+| `--location`, `--unit`, `--display-group`, `--cms-url`, `--skip-alerts` | Skip those prompts |
+
+Run the script with `--help` for the full list. Keys cannot be passed as options,
+because they would be saved in the command history.
+
+## 4. Start the Pi
+
+1. Insert the card into the Pi with the power off.
+2. Connect Ethernet, HDMI to the panel, and the USB touch cable.
+3. Connect the power. First boot sets the hostname, joins Tailscale, starts the
+   player, and removes the keys from the card's boot partition.
+4. In the facility router, find the new device and **reserve its IP address**. Record
+   its MAC address, IP address, hostname and location in the private inventory.
+
+## 5. Authorize it in CMS
+
+1. Sign in to the CMS and open **Displays**.
+2. Find the new display and **authorize** it.
+3. Add it to the display group for its location, such as `lobby`.
+4. Set its display profile to **1920x1080** landscape.
+
+## 6. Check it
+
+Run this from the repository, with the Pi's LAN IP address:
+
+```bash
+bash ops/players/scripts/check-kiosk.sh --target <pi-ip> --expected-hostname kiosk-lobby-01
+```
+
+Add `--identity-file <path>` if your SSH key is not in the default location. Use the
+LAN IP address: the documented Tailscale policy does not allow SSH to players.
+
+All six lines should say `PASS`:
+
+```text
+PASS  Hostname: kiosk-lobby-01
+PASS  First boot finished: yes
+PASS  Player (arexibo.service): active
+PASS  Display (mmek-kiosk-display.service): active
+PASS  Tailscale address: 100.x.x.x
+PASS  CMS name resolves over Tailscale: 100.x.x.x
+```
+
+Then:
+
+- [ ] Scheduled content is on the screen and fills it.
+- [ ] Turn the Pi off and on. Content returns, and the check passes again.
+- [ ] Offline playback works ([`offline-cache.md`](offline-cache.md)).
+
+## Flash by hand (if the script cannot be used)
+
+1. Download the image. For a release:
+
+   ```bash
+   dir=~/Downloads/mmek-images/manual
+   gh release download player-image-v1.0.5 --dir "$dir"
+   ```
+
+2. Check the files. **Stop unless every line says `OK`.**
+
+   ```bash
+   (cd "$dir" && sha256sum -c sha256sums.txt)
+   ```
+
+3. Find the card. Check its size and model carefully.
+
+   ```bash
+   lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINT
+   ```
+
+4. Set `card` to the whole card, not a partition such as `/dev/sdb1`. **The wrong name
+   will erase another disk.**
+
+   ```bash
+   card=/dev/sdX
+   ```
+
+5. Unmount the card and write the image:
+
+   ```bash
+   sudo umount "$card"?* 2>/dev/null
+   xz -dc "$dir"/*.img.xz | sudo dd of="$card" bs=4M iflag=fullblock conv=fsync status=progress
+   ```
+
+6. Remove the card and insert it again.
+7. From the repository, add the config:
+
+   ```bash
+   bash ops/players/scripts/prepare-kiosk-card.sh --config-only
+   ```
+
+If `--config-only` cannot be used either, create `kiosk.conf` with
+[`generate_kiosk_config.py`](../players/image/README.md#per-kiosk-config-local-only) and
+copy it next to `config.txt` on the card. Then delete the generated folder and zip from
+the PC, because they contain the keys.
+
+## Troubleshooting
+
+### Making the card
+
+| Problem | What to do |
+| --- | --- |
+| `without sudo` | Run the script as your normal user |
+| `Missing tools` | Repeat [section 2](#2-install-the-tools-once-per-pc) |
+| Card is not listed | Reinsert it or try another reader. Cards under 8 GB, USB hard drives, and disks mounted outside `/media`, `/run/media` or `/mnt` are never listed |
+| `The card is in use` | Close file manager windows and terminals using the card, then try again |
+| Writing or verifying fails | Check the card's lock switch. Try again once, then use a different card. Do not use a card that failed |
+| No boot partition was found | Reinsert the card, then run with `--config-only` |
+| `already completed first boot` | A booted card ignores new settings. Flash it again without `--config-only` |
+| `The card is still in use` | Close any windows showing it, then run the `umount` command shown |
+
+### After starting the Pi
+
+| Problem | What to do |
+| --- | --- |
+| No answer on SSH | Check power, Ethernet and the IP address. Give first boot a few minutes |
+| SSH permission denied | Use the key that matches `KIOSK_SSH_PUBKEY`, with `--identity-file` |
+| SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
+| First boot or Tailscale fails | Usually an expired, used or wrongly tagged key. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `--config-only`. Details: `sudo journalctl -u first-boot-kiosk` on the Pi |
+| CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
+| Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
+| Black screen | Check the panel's input and the HDMI cable, then `sudo journalctl -u mmek-kiosk-display -u arexibo` on the Pi |
+
+## Related
+
+- [`install-player.md`](install-player.md): choose the runbook for your computer
+- [`release-player-image.md`](release-player-image.md): publish an approved image
+- [`../players/README.md`](../players/README.md): player details
+- [`../../docs/facility-physical-setup.md`](../../docs/facility-physical-setup.md): mounting and cabling

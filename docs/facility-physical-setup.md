@@ -9,7 +9,8 @@ flat panels. Goals:
 4. Keep a **flush wall mount**: only the included TV bracket attaches to the wall
    (no separate wall shelves, Pi boxes, or mini-PC plates).
 
-Software bootstrap for the Pi lives in [`ops/players/README.md`](../ops/players/README.md).
+Install the player software with [`ops/runbooks/install-player.md`](../ops/runbooks/install-player.md)
+(Windows 11 or Linux); player details are in [`ops/players/README.md`](../ops/players/README.md).
 Networking and hostnames: [`ops/networking/README.md`](../ops/networking/README.md).
 Canvas size: [`framework/standards/resolution.md`](../framework/standards/resolution.md)
 (**1920×1080** landscape).

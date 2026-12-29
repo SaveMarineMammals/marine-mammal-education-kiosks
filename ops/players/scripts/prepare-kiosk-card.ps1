@@ -11,6 +11,7 @@
   written only to the card. Secrets cannot be passed as parameters; for unattended
   use, set CMS_KEY, TS_AUTHKEY and (with -AlertUrl) ALERT_INGEST_TOKEN in the environment.
 
+  Linux version: prepare-kiosk-card.sh. Keep the prompts, order and options in step.
   Runbook: ops/runbooks/install-player-windows.md
 #>
 [CmdletBinding()]

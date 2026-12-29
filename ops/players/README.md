@@ -38,8 +38,11 @@ into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 
 ## Image / config as code
 
-**On Windows 11**, use the scripted runbook instead of the steps below:
-[`../runbooks/install-player-windows.md`](../runbooks/install-player-windows.md).
+**Setting up a kiosk? Use the scripted runbook for your computer** instead of the
+manual steps below:
+
+- **Windows 11 or WSL:** [`install-player-windows.md`](../runbooks/install-player-windows.md)
+- **Linux:** [`install-player-linux.md`](../runbooks/install-player-linux.md)
 
 ### 1. Build or pick an approved golden image
 

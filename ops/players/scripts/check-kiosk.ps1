@@ -6,6 +6,7 @@
   powershell -ExecutionPolicy Bypass -File ops\players\scripts\check-kiosk.ps1 -Target 10.1.10.50 -ExpectedHostname kiosk-lobby-01
 
   Needs the private key that matches the KIOSK_SSH_PUBKEY repository secret.
+  Linux version: check-kiosk.sh. Keep the checks and options in step.
   Runbook: ops/runbooks/install-player-windows.md
 #>
 [CmdletBinding()]

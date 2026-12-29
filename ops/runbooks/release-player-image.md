@@ -10,13 +10,14 @@ Turn a tested player image into an approved `player-image-v*` GitHub Release.
 Pushing a `player-image-v*` tag is the only step that creates a release. The
 [Player image workflow](../../.github/workflows/player-image.yml) does the rest.
 
-Commands below are for PowerShell, from the repo root, signed in with `gh auth login`.
+Run the commands from the repo root, signed in with `gh auth login`. They work in
+PowerShell and Linux shells unless both versions are shown.
 
 ## 1. Before you tag
 
 - [ ] A soak build has run on a **real Pi**: it registered with CMS, played content,
       and survived a reboot. Install it with
-      [`install-player-windows.md`](install-player-windows.md).
+      [`install-player.md`](install-player.md).
 - [ ] The soak build came from `main`.
 - [ ] The version is new. List the ones already used:
 
@@ -35,7 +36,9 @@ Commands below are for PowerShell, from the repo root, signed in with `gh auth l
 ## 2. Tag the commit you tested
 
 Use the commit the soak build was made from, not whatever `main` is today. Replace the
-run ID and version with yours:
+run ID and version with yours.
+
+Windows (PowerShell):
 
 ```powershell
 gh run list --workflow=player-image.yml --status success --limit 5
@@ -47,6 +50,20 @@ $sha = gh run view $runId --json headSha --jq .headSha
 git merge-base --is-ancestor $sha origin/main; $LASTEXITCODE   # must print 0
 git tag -a $tag $sha -m "Approved kiosk player image $tag"
 git push origin $tag
+```
+
+Linux:
+
+```bash
+gh run list --workflow=player-image.yml --status success --limit 5
+
+runId="50513550946"
+tag="player-image-v1.0.5"
+
+sha=$(gh run view "$runId" --json headSha --jq .headSha)
+git merge-base --is-ancestor "$sha" origin/main; echo $?   # must print 0
+git tag -a "$tag" "$sha" -m "Approved kiosk player image $tag"
+git push origin "$tag"
 ```
 
 The version normally matches [`ops/players/image/VERSION`](../players/image/VERSION) at
@@ -73,10 +90,18 @@ The release must list all three files:
 
 **The tag builds a new image. It does not promote the soak file.** Debian packages may
 have changed since the soak, so install the release on one Pi and check it before
-flashing the rest:
+flashing the rest.
+
+Windows, in **Terminal (Admin)**:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File ops\players\scripts\prepare-kiosk-card.ps1 -ReleaseTag player-image-v1.0.5
+```
+
+Linux:
+
+```bash
+bash ops/players/scripts/prepare-kiosk-card.sh --release-tag player-image-v1.0.5
 ```
 
 Once a release exists, the card script offers the newest one by default.
@@ -112,6 +137,6 @@ A failed build creates no release, so kiosks are not affected.
 
 ## Related
 
-- [`install-player-windows.md`](install-player-windows.md): flash a release onto a card
+- [`install-player.md`](install-player.md): flash a release onto a card
 - [`../players/image/README.md`](../players/image/README.md): what is in the image
 - [`replace-pi.md`](replace-pi.md): replace a failed Pi

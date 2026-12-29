@@ -1,7 +1,8 @@
 # Runbook: install the player on a new Raspberry Pi from Windows 11
 
 Flash a microSD card on a Windows 11 PC, start the Pi, and confirm it is playing.
-Everything runs in PowerShell; WSL is not needed.
+Everything runs in PowerShell; WSL is not needed. On Linux, use
+[`install-player-linux.md`](install-player-linux.md) instead.
 
 One script asks for the settings and keys, downloads and checks the image, flashes the
 card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
@@ -219,6 +220,7 @@ generated folder and zip from the PC, because they contain the keys.
 
 ## Related
 
+- [`install-player.md`](install-player.md): choose the runbook for your computer
 - [`release-player-image.md`](release-player-image.md): publish an approved image
-- [`../players/README.md`](../players/README.md): player details and Linux commands
+- [`../players/README.md`](../players/README.md): player details
 - [`../../docs/facility-physical-setup.md`](../../docs/facility-physical-setup.md): mounting and cabling
