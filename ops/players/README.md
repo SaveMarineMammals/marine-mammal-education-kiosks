@@ -36,7 +36,70 @@ OAuth client credentials are for the CMS REST API only, not player registration.
 into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 **only on a trusted local machine**.
 
+## Signing in to a kiosk
+
+**Use SSH with the kiosk private key.** Connect to the Pi's LAN IP address from the
+facility network, as user `mmek`:
+
+```bash
+ssh -i <private-key> mmek@<pi-lan-ip>
+```
+
+The same command works in PowerShell. The key must match the `KIOSK_SSH_PUBKEY`
+repository secret that was set when the image was built. Images built with that secret
+refuse passwords over SSH. SSH over Tailscale is not allowed by the documented policy
+([`facility-tailscale.md`](../runbooks/facility-tailscale.md)).
+
+### When you need the password
+
+The `mmek` password comes from the `KIOSK_USER_PASSWORD` repository secret. You need it for:
+
+- **`sudo` commands.** From image **1.0.6**, `sudo` asks again after 30 minutes without
+  use. Older images use the system default, normally 15 minutes. Each new SSH session
+  asks again. Run `sudo -k` to end the time early.
+- **Signing in with a keyboard at the kiosk**, if SSH is not working. Press
+  **Ctrl+Alt+F1** for a text sign-in screen.
+
+### Keep the key and password safe
+
+- Store both in the team password manager. GitHub cannot show a secret after it is saved.
+- Never commit either one, or paste it into an Issue or PR.
+- Changing a repository secret affects **new images only**. Kiosks that are already
+  running keep their old key and password.
+
+### Set the 30-minute timeout on an older kiosk
+
+Flash image 1.0.6 or later, or sign in and run:
+
+```bash
+sudo visudo -f /etc/sudoers.d/020_mmek-timeout
+```
+
+Add this line, then save:
+
+```text
+Defaults:mmek timestamp_timeout=30
+```
+
+### If the key or password is lost
+
+| Problem | What to do |
+| --- | --- |
+| Password lost | Flash the card again with an image that has a known password. `sudo passwd mmek` cannot help, because `sudo` asks for the old one |
+| SSH key lost | Sign in with a keyboard and the password, then add a new public key to `~/.ssh/authorized_keys` |
+| SSH key leaked | Remove it from `~/.ssh/authorized_keys` on **every** kiosk and add a new one. Update `KIOSK_SSH_PUBKEY` before the next image build |
+| Both lost | Flash the card again |
+
+Before flashing again, follow [`replace-pi.md`](../runbooks/replace-pi.md) so the kiosk
+keeps its name and display group.
+
 ## Image / config as code
+
+**Setting up a kiosk? Use the scripted runbook for your computer** instead of the
+manual steps below:
+
+- **Windows 11 or WSL:** [`install-player-windows.md`](../runbooks/install-player-windows.md)
+- **Linux:** [`install-player-linux.md`](../runbooks/install-player-linux.md)
 
 ### 1. Build or pick an approved golden image
 
@@ -45,6 +108,8 @@ into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 - **Soak / pre-release:** Actions → **Player image** → Run workflow
   (`workflow_dispatch`). Download the run artifact (retained ~30 days); do not
   flash soak builds to production until approved and released.
+- **Publish a release that does not expire:**
+  [`../runbooks/release-player-image.md`](../runbooks/release-player-image.md).
 
 Recipe details: [`image/`](image/).
 
@@ -62,7 +127,7 @@ gh release list | grep player-image
 
 TAG=player-image-v1.0.0   # match the approved tag
 gh release download "$TAG" \
-  --pattern 'mmek-kiosk-*' \
+  --pattern '*.img.xz' \
   --pattern 'sha256sums.txt' \
   --pattern 'build-info.txt' \
   --dir ~/Downloads/mmek-images
@@ -124,7 +189,7 @@ Identify the SD device carefully (`lsblk`). **Wrong `of=` destroys disks.**
 # Example device — confirm yours (often /dev/sdX or /dev/mmcblkN)
 lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL
 
-IMG=~/Downloads/mmek-images/mmek-kiosk-1.0.0-b.42.img.xz   # match downloaded name
+IMG=~/Downloads/mmek-images/image_2026-01-31-mmek-kiosk-1.0.0-b.42.img.xz   # match downloaded name
 DEV=/dev/sdX                                         # NO partition suffix
 
 # Unmount any auto-mounted partitions on that device first
@@ -196,15 +261,22 @@ udisksctl power-off -b /dev/sdX
    env, and starts `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
   reliable X11/KMS; **1.0.2+** for Arexibo 0.6.5 pin; **1.0.4+** for Tailscale in
   the golden image and a clean apt graph after Arexibo install; **1.0.5+** for
-  off-hours unattended reboot + admin-alert Lambda client).
+  off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the
+  30-minute `sudo` timeout).
 3. Authorize the display in CMS; assign to a **display group** by location/role.
 4. Set display profile (resolution **1920×1080**, landscape, stats).
 5. Verify a known test layout plays offline after CMS cache (see runbook `offline-cache.md`).
 6. Confirm USB touch HID is visible if the panel touch cable is connected.
-7. Optional SSH smoke test from a workstation with the repo cloned:
+7. Check the kiosk over SSH from a workstation with the repo cloned:
 
    ```bash
-   bash ops/scripts/bootstrap-check.sh kiosk-lobby-01
+   # Linux
+   bash ops/players/scripts/check-kiosk.sh --target <pi-lan-ip> --expected-hostname kiosk-lobby-01
+   ```
+
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File ops\players\scripts\check-kiosk.ps1 -Target <pi-lan-ip> -ExpectedHostname kiosk-lobby-01
    ```
 
 ## Checklist (new Pi)
@@ -218,4 +290,4 @@ udisksctl power-off -b /dev/sdX
 - [ ] Test layout plays at 1920×1080
 - [ ] Touch HID present (when cabled)
 - [ ] Reboot persistence confirmed
-- [ ] `bash ops/scripts/bootstrap-check.sh <hostname-or-ip>` passes (optional)
+- [ ] `check-kiosk.sh` or `check-kiosk.ps1` passes (step 7 above)
