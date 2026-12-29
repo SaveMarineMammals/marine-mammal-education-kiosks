@@ -3,6 +3,8 @@
 1. Note the failed unit’s hostname, display group, CMS display name, and MAC.
 2. Flash the same approved golden image (`player-image-v*` Release) — download,
    verify, and flash steps: [`ops/players/README.md`](../players/README.md).
+   Steps 2 and 3 are one script on
+   [Windows 11](install-player-windows.md) or [Linux](install-player-linux.md).
 3. Generate a fresh config zip **locally** (never via GitHub Actions) using the
    **same** hostname fields (`location` / `unit`) and CMS URL/key:
 
@@ -27,11 +29,21 @@
 6. In CMS: decommission the old display if needed; authorize the new one into the
    **same display group**.
 7. Confirm schedules apply automatically via the display group (no per-exhibit rebinding).
-8. Verify playback / reboot persistence, then smoke-test over SSH:
+8. Verify playback / reboot persistence, then check the Pi over SSH, using its LAN IP
+   address. This needs the kiosk SSH key
+   ([Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk)):
 
    ```bash
-   bash ops/scripts/bootstrap-check.sh kiosk-lobby-01
-   # or: bash ops/scripts/bootstrap-check.sh <ip> mmek
+   # Linux
+   bash ops/players/scripts/check-kiosk.sh --target <pi-lan-ip> --expected-hostname kiosk-lobby-01
    ```
+
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File ops\players\scripts\check-kiosk.ps1 -Target <pi-lan-ip> -ExpectedHostname kiosk-lobby-01
+   ```
+
+   If SSH says the host key changed, run `ssh-keygen -R <pi-lan-ip>` and try again.
+   This is expected when a new Pi reuses the old address.
 
 9. Update private inventory (MAC address).

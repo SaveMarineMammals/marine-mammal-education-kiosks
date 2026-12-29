@@ -10,7 +10,7 @@ Runbooks and conventions for Xibo CMS, Raspberry Pi players, networking, and med
 | [`players/image/`](players/image/) | Golden Pi image recipe + kiosk config generator |
 | [`qa/`](qa/) | Ephemeral Docker visual QA (CMS + headless player + captures); CI stills via `ci_timeline_preview.py` |
 | [`networking/`](networking/) | Hostnames, DHCP, Tailscale + firewall assumptions |
-| [`runbooks/`](runbooks/) | Publish, retire, replace a Pi, install CMS host, facility Tailscale, offline behavior |
+| [`runbooks/`](runbooks/) | Publish, retire, install a player (Windows or Linux), release a player image, replace a Pi, install CMS host, facility Tailscale, offline behavior |
 | [`cms/scripts/`](cms/scripts/) | Ubuntu/Docker bootstrap + Xibo CMS install helpers |
 | [`scripts/`](scripts/) | Shell helpers (`bootstrap-check.sh`, …) |
 
@@ -35,11 +35,16 @@ python3 ops/players/image/generate_kiosk_config.py \
   --image-version "$IMAGE_VERSION" \
   --out-dir /tmp/kiosk-configs
 
-# Pi SSH smoke test
-bash ops/scripts/bootstrap-check.sh kiosk-lobby-01
+# Check a kiosk over SSH (Windows: ops\players\scripts\check-kiosk.ps1)
+bash ops/players/scripts/check-kiosk.sh --target <pi-lan-ip> --expected-hostname kiosk-lobby-01
 ```
 
-Download / flash golden images: [`players/README.md`](players/README.md).
+Sign in to a kiosk with the SSH key, not a password:
+[`players/README.md`](players/README.md#signing-in-to-a-kiosk).
+
+Install a player from Windows 11 or Linux (scripted):
+[`runbooks/install-player.md`](runbooks/install-player.md). Manual steps:
+[`players/README.md`](players/README.md).
 
 GitHub Actions: **Exhibit contract** / **Timeline preview** (required on `main`);
 **QA player capture** on demand or PRs labeled `qa-player`; **Player image** on
