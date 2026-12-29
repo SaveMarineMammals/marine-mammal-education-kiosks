@@ -2,8 +2,10 @@
 
 Put the **CMS host** and every **kiosk Pi** on one Tailscale tailnet. XMDS
 (HTTPS **443**) and classic XMR (**9505**) run over the overlay. Operators use
-the same tailnet for SSH and the CMS UI. Facility Ethernet remains the underlay
-(DHCP, internet, Tailscale direct/DERP) and a LAN break-glass path.
+the same tailnet for the CMS UI and for SSH **to the CMS**. SSH **to a Pi** uses its
+LAN IP address, because the policy below does not allow it over Tailscale. Facility
+Ethernet remains the underlay (DHCP, internet, Tailscale direct/DERP) and a LAN
+break-glass path.
 
 Canonical CMS hostname stays
 `server.kiosks.local.belize.savemarinemammals.com` (Let's Encrypt via Caddy).
@@ -57,7 +59,9 @@ policy **before** creating keys.
 | `tag:mmek-players` | All kiosk Pis |
 | `group:mmek-admins` | Operator users |
 
-Optional later: allow `group:mmek-admins` → `tag:mmek-players:22` for Pi SSH.
+Optional later: allow `group:mmek-admins` → `tag:mmek-players:22` for Pi SSH over
+Tailscale. Until then, use the LAN
+([Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk)).
 Deny player↔player unless you add an explicit need.
 
 5. Auth keys (never commit; treat like `CMS_KEY`):
@@ -205,7 +209,7 @@ ufw status verbose
 curl -fsSI https://server.kiosks.local.belize.savemarinemammals.com/login
 ```
 
-On a Pi (or via SSH over Tailscale; Pi images may lack `dig`/`resolvectl`):
+On a Pi, over SSH to its LAN IP address (Pi images may lack `dig`/`resolvectl`):
 
 ```bash
 tailscale status

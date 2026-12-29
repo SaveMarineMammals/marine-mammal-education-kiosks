@@ -55,7 +55,10 @@ chains are trusted via Pi `ca-certificates`.
 - Unattended security upgrades with automatic reboot at **02:00** local
   (`America/Belize`); Arexibo remains apt-held
 - HDMI / `xrandr` forced toward **1920×1080** (Glance & Match canvas)
-- SSH enabled at build time with **pubkey-only** when a deploy key is provided to CI
+- SSH as `mmek`, **key only** when the `KIOSK_SSH_PUBKEY` secret is set (required for
+  releases). How to connect: [Signing in to a kiosk](../README.md#signing-in-to-a-kiosk)
+- `sudo` needs the `mmek` password, and asks again after **30 minutes** without use
+  (recipe **1.0.6+**, set in `stage-kiosk/03-kiosk-system`)
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).
@@ -111,9 +114,12 @@ not a nested `bootfs/` folder). On the Pi that is `/boot/firmware/kiosk.conf`.
 - Runner: `ubuntu-24.04-arm` (native arm64). Private orgs need ARM runner entitlement.
 - Action: [`usimd/pi-gen-action`](https://github.com/usimd/pi-gen-action) with
   `pi-gen-version: arm64`, stages `stage0 stage1 stage2` + this `stage-kiosk`.
-- Optional repo secret `KIOSK_SSH_PUBKEY` injects `authorized_keys` for the first user.
-- Optional repo secret `KIOSK_USER_PASSWORD` sets the `mmek` account password (otherwise
-  an ephemeral random password is used; prefer SSH pubkey).
+- Set both of these repo secrets before building any image for a real kiosk:
+  - `KIOSK_SSH_PUBKEY`: the public key allowed to sign in as `mmek`. It also turns off
+    SSH passwords. Without it, soak builds allow SSH passwords and release builds fail.
+  - `KIOSK_USER_PASSWORD`: the `mmek` password, needed for `sudo` and keyboard sign-in.
+    Without it, the build uses a random password that nobody can retrieve, so `sudo`
+    cannot be used on that kiosk.
 - Arexibo is installed from a **mirrored** arm64 `.deb` (GitHub Release tag
   `deps-arexibo-*`, see `vendor/arexibo.manifest.yaml`). Upstream
   `dl.xiboplayer.org` returns Cloudflare **403** to GitHub-hosted runners; the

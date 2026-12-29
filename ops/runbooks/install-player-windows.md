@@ -26,7 +26,8 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 - [ ] A CMS that is already running with Tailscale split DNS
       ([`facility-tailscale.md`](facility-tailscale.md) section 2).
 - [ ] For the final checks, the SSH private key that matches the `KIOSK_SSH_PUBKEY`
-      repository secret.
+      repository secret. See
+      [Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk).
 - [ ] Optional: the failure alert URL and token
       ([`security-patching.md`](security-patching.md)).
 
@@ -160,7 +161,7 @@ Then:
 
    ```powershell
    $dir = "$HOME\Downloads\mmek-images\manual"
-   gh release download player-image-v1.0.5 --dir $dir
+   gh release download player-image-v1.0.6 --dir $dir
    ```
 
 2. Compare these two hashes for the `.img.xz` file. **Stop if they differ.**
@@ -207,6 +208,9 @@ generated folder and zip from the PC, because they contain the keys.
 | Windows did not eject the card | Use **Safely Remove Hardware** in the taskbar |
 
 ### After starting the Pi
+
+Commands that start with `sudo` run on the Pi and ask for the `mmek` password. See
+[Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk).
 
 | Problem | What to do |
 | --- | --- |

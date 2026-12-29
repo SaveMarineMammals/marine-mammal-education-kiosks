@@ -29,11 +29,21 @@
 6. In CMS: decommission the old display if needed; authorize the new one into the
    **same display group**.
 7. Confirm schedules apply automatically via the display group (no per-exhibit rebinding).
-8. Verify playback / reboot persistence, then smoke-test over SSH:
+8. Verify playback / reboot persistence, then check the Pi over SSH, using its LAN IP
+   address. This needs the kiosk SSH key
+   ([Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk)):
 
    ```bash
-   bash ops/scripts/bootstrap-check.sh kiosk-lobby-01
-   # or: bash ops/scripts/bootstrap-check.sh <ip> mmek
+   # Linux
+   bash ops/players/scripts/check-kiosk.sh --target <pi-lan-ip> --expected-hostname kiosk-lobby-01
    ```
+
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File ops\players\scripts\check-kiosk.ps1 -Target <pi-lan-ip> -ExpectedHostname kiosk-lobby-01
+   ```
+
+   If SSH says the host key changed, run `ssh-keygen -R <pi-lan-ip>` and try again.
+   This is expected when a new Pi reuses the old address.
 
 9. Update private inventory (MAC address).

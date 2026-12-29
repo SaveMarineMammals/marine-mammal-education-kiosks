@@ -58,6 +58,12 @@ systemctl enable mmek-post-update-health.service 2>/dev/null || true
 # Facility local time for off-hours reboot window (01:00-05:00).
 timedatectl set-timezone America/Belize || ln -sf /usr/share/zoneinfo/America/Belize /etc/localtime
 
+# Ask for the sudo password again after 30 minutes without sudo use.
+SUDO_TIMEOUT_FILE=/etc/sudoers.d/020_mmek-timeout
+echo 'Defaults:mmek timestamp_timeout=30' > "${SUDO_TIMEOUT_FILE}"
+chmod 0440 "${SUDO_TIMEOUT_FILE}"
+visudo -cf "${SUDO_TIMEOUT_FILE}"
+
 # Unattended security updates; reboot at 02:00 local when a reboot is required.
 cat >/etc/apt/apt.conf.d/52unattended-reboot-mmek <<'EOF'
 Unattended-Upgrade::Automatic-Reboot "true";

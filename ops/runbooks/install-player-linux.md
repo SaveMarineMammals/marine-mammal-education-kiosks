@@ -26,7 +26,8 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 - [ ] A CMS that is already running with Tailscale split DNS
       ([`facility-tailscale.md`](facility-tailscale.md) section 2).
 - [ ] For the final checks, the SSH private key that matches the `KIOSK_SSH_PUBKEY`
-      repository secret.
+      repository secret. See
+      [Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk).
 - [ ] Optional: the failure alert URL and token
       ([`security-patching.md`](security-patching.md)).
 
@@ -166,7 +167,7 @@ Then:
 
    ```bash
    dir=~/Downloads/mmek-images/manual
-   gh release download player-image-v1.0.5 --dir "$dir"
+   gh release download player-image-v1.0.6 --dir "$dir"
    ```
 
 2. Check the files. **Stop unless every line says `OK`.**
@@ -223,6 +224,9 @@ the PC, because they contain the keys.
 | `The card is still in use` | Close any windows showing it, then run the `umount` command shown |
 
 ### After starting the Pi
+
+Commands that start with `sudo` run on the Pi and ask for the `mmek` password. See
+[Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk).
 
 | Problem | What to do |
 | --- | --- |

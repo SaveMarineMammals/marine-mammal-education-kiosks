@@ -26,8 +26,20 @@ PowerShell and Linux shells unless both versions are shown.
   git tag --list "player-image-v*"
   ```
 
-- [ ] The `KIOSK_SSH_PUBKEY` secret is set (the release build fails without it), and
-      `KIOSK_USER_PASSWORD` is **long and unique**. Check the names with `gh secret list`.
+- [ ] Sign-in works as expected on the soak Pi:
+  - `ssh -o PubkeyAuthentication=no mmek@<pi-lan-ip>` is refused with
+    `Permission denied`, without asking for a password.
+  - After signing in with the key, `sudo -l` accepts the `mmek` password and lists
+    `timestamp_timeout=30`.
+- [ ] Both sign-in secrets are set. Check the names with `gh secret list`.
+  - `KIOSK_SSH_PUBKEY` is the public key allowed to sign in over SSH. The release build
+    fails without it.
+  - `KIOSK_USER_PASSWORD` is the `mmek` password for `sudo` and keyboard sign-in. Make
+    it **long and unique**, and save it in the team password manager **before** you set
+    it. GitHub cannot show it again.
+
+How the key and password are used:
+[Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk).
 
 > **Release images are public because this repository is public.** They contain no CMS
 > or Tailscale keys, but they do contain the hashed password of the `mmek` account.
@@ -43,8 +55,8 @@ Windows (PowerShell):
 ```powershell
 gh run list --workflow=player-image.yml --status success --limit 5
 
-$runId = "50513550946"
-$tag   = "player-image-v1.0.5"
+$runId = "<soak-run-id>"
+$tag   = "player-image-v1.0.6"
 
 $sha = gh run view $runId --json headSha --jq .headSha
 git merge-base --is-ancestor $sha origin/main; $LASTEXITCODE   # must print 0
@@ -57,8 +69,8 @@ Linux:
 ```bash
 gh run list --workflow=player-image.yml --status success --limit 5
 
-runId="50513550946"
-tag="player-image-v1.0.5"
+runId="<soak-run-id>"
+tag="player-image-v1.0.6"
 
 sha=$(gh run view "$runId" --json headSha --jq .headSha)
 git merge-base --is-ancestor "$sha" origin/main; echo $?   # must print 0
@@ -95,13 +107,13 @@ flashing the rest.
 Windows, in **Terminal (Admin)**:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File ops\players\scripts\prepare-kiosk-card.ps1 -ReleaseTag player-image-v1.0.5
+powershell -ExecutionPolicy Bypass -File ops\players\scripts\prepare-kiosk-card.ps1 -ReleaseTag player-image-v1.0.6
 ```
 
 Linux:
 
 ```bash
-bash ops/players/scripts/prepare-kiosk-card.sh --release-tag player-image-v1.0.5
+bash ops/players/scripts/prepare-kiosk-card.sh --release-tag player-image-v1.0.6
 ```
 
 Once a release exists, the card script offers the newest one by default.

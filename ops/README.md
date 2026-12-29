@@ -35,9 +35,12 @@ python3 ops/players/image/generate_kiosk_config.py \
   --image-version "$IMAGE_VERSION" \
   --out-dir /tmp/kiosk-configs
 
-# Pi SSH smoke test
-bash ops/scripts/bootstrap-check.sh kiosk-lobby-01
+# Check a kiosk over SSH (Windows: ops\players\scripts\check-kiosk.ps1)
+bash ops/players/scripts/check-kiosk.sh --target <pi-lan-ip> --expected-hostname kiosk-lobby-01
 ```
+
+Sign in to a kiosk with the SSH key, not a password:
+[`players/README.md`](players/README.md#signing-in-to-a-kiosk).
 
 Install a player from Windows 11 or Linux (scripted):
 [`runbooks/install-player.md`](runbooks/install-player.md). Manual steps:

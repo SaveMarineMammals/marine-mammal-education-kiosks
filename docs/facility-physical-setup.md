@@ -162,7 +162,8 @@ Player auth uses the shared **CMS Key** in `kiosk.conf` (not client certificates
 - [ ] Arexibo registered and authorized
 - [ ] Display group assigned; test layout plays at 1920×1080
 - [ ] Touch HID visible to the OS (even if layouts are non-interactive)
-- [ ] `ops/scripts/bootstrap-check.sh` passes (optional)
+- [ ] `check-kiosk.sh` or `check-kiosk.ps1` passes
+  ([`ops/runbooks/install-player.md`](../ops/runbooks/install-player.md))
 - [ ] Reboot persistence confirmed; offline cache spot-check
   ([`ops/runbooks/offline-cache.md`](../ops/runbooks/offline-cache.md))
 - [ ] Private inventory updated (MAC, hostname, location, display group)
