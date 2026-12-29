@@ -3,6 +3,8 @@
 1. Note the failed unit’s hostname, display group, CMS display name, and MAC.
 2. Flash the same approved golden image (`player-image-v*` Release) — download,
    verify, and flash steps: [`ops/players/README.md`](../players/README.md).
+   On Windows 11, [`install-player-windows.md`](install-player-windows.md) covers
+   steps 2 and 3 with one script.
 3. Generate a fresh config zip **locally** (never via GitHub Actions) using the
    **same** hostname fields (`location` / `unit`) and CMS URL/key:
 

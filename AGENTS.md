@@ -181,6 +181,8 @@ before `status: published` — see [`ops/runbooks/publish-exhibit.md`](ops/runbo
 | Timeline Chromium still | `ops/qa/ci_timeline_preview.py` |
 | Live player capture | `ops/qa/run_qa_pipeline.py` |
 | Golden Pi image / kiosk config | `ops/players/image/`, `.github/workflows/player-image.yml` |
+| Install a player from Windows 11 | `ops/runbooks/install-player-windows.md`, `ops/players/scripts/prepare-kiosk-card.ps1`, `ops/players/scripts/check-kiosk.ps1` |
+| Publish a permanent player image | `ops/runbooks/release-player-image.md` |
 | CI workflows | `.github/workflows/` |
 | Branch protection | `.github/rulesets/` |
 

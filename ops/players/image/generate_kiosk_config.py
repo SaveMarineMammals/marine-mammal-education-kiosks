@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import sys
 import zipfile
@@ -49,7 +50,7 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def generate(
+def build_conf(
     *,
     location: str,
     unit: str,
@@ -57,11 +58,10 @@ def generate(
     cms_key: str,
     ts_authkey: str,
     display_group: str | None,
-    image_version: str,
-    out_dir: Path,
     alert_lambda_url: str = "",
     alert_ingest_token: str = "",
-) -> Path:
+) -> tuple[str, str, str, str]:
+    """Validate settings; return (kiosk.conf text, hostname, CMS URL, display group)."""
     if not cms_key.strip():
         raise ValueError("cms_key must be non-empty")
     if not ts_authkey.strip():
@@ -78,9 +78,6 @@ def generate(
     if not LOCATION_RE.match(group):
         raise ValueError(f"invalid display_group {group!r}")
 
-    bundle = out_dir / host
-    bundle.mkdir(parents=True, exist_ok=True)
-
     conf_lines = [
         f"HOSTNAME={host}",
         f"CMS_URL={url}",
@@ -96,9 +93,42 @@ def generate(
             ]
         )
     conf_lines.append("")
+    return "\n".join(conf_lines), host, url, group
 
-    kiosk_conf = bundle / "kiosk.conf"
-    kiosk_conf.write_text("\n".join(conf_lines), encoding="utf-8")
+
+def write_conf(path: Path, text: str) -> None:
+    # Always LF: first boot on the Pi keeps a trailing CR as part of each value.
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def generate(
+    *,
+    location: str,
+    unit: str,
+    cms_url: str,
+    cms_key: str,
+    ts_authkey: str,
+    display_group: str | None,
+    image_version: str,
+    out_dir: Path,
+    alert_lambda_url: str = "",
+    alert_ingest_token: str = "",
+) -> Path:
+    conf_text, host, url, group = build_conf(
+        location=location,
+        unit=unit,
+        cms_url=cms_url,
+        cms_key=cms_key,
+        ts_authkey=ts_authkey,
+        display_group=display_group,
+        alert_lambda_url=alert_lambda_url,
+        alert_ingest_token=alert_ingest_token,
+    )
+
+    bundle = out_dir / host
+    bundle.mkdir(parents=True, exist_ok=True)
+
+    write_conf(bundle / "kiosk.conf", conf_text)
 
     inventory = bundle / "inventory.env"
     inventory.write_text(
@@ -202,11 +232,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--location", required=True, help="kebab-case location (e.g. lobby)")
     parser.add_argument("--unit", required=True, help="unit number (e.g. 01)")
     parser.add_argument("--cms-url", required=True, help="Xibo CMS base URL")
-    parser.add_argument("--cms-key", required=True, help="Xibo CMS key (not printed)")
+    parser.add_argument(
+        "--cms-key",
+        default=os.environ.get("CMS_KEY", ""),
+        help="Xibo CMS key (default: CMS_KEY environment variable; not printed)",
+    )
     parser.add_argument(
         "--ts-authkey",
-        required=True,
-        help="Tailscale auth key tagged tag:mmek-players (not printed)",
+        default=os.environ.get("TS_AUTHKEY", ""),
+        help="Tailscale auth key tagged tag:mmek-players "
+        "(default: TS_AUTHKEY environment variable; not printed)",
     )
     parser.add_argument(
         "--display-group",
@@ -232,22 +267,51 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--alert-ingest-token",
         default="",
-        help="Optional bearer token for admin-alert Lambda (not printed)",
+        help="Optional bearer token for admin-alert Lambda (default: ALERT_INGEST_TOKEN "
+        "environment variable when --alert-lambda-url is set; not printed)",
+    )
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
+        "--conf-only",
+        type=Path,
+        metavar="PATH",
+        help="Write only kiosk.conf to PATH (no bundle or zip)",
+    )
+    output.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="Check the settings and write nothing",
     )
     args = parser.parse_args(argv)
 
+    alert_token = args.alert_ingest_token
+    if args.alert_lambda_url and not alert_token:
+        alert_token = os.environ.get("ALERT_INGEST_TOKEN", "")
+
+    settings = {
+        "location": args.location,
+        "unit": args.unit,
+        "cms_url": args.cms_url,
+        "cms_key": args.cms_key,
+        "ts_authkey": args.ts_authkey,
+        "display_group": args.display_group or None,
+        "alert_lambda_url": args.alert_lambda_url,
+        "alert_ingest_token": alert_token,
+    }
+
     try:
+        if args.validate_only or args.conf_only:
+            conf_text, host, _, _ = build_conf(**settings)
+            if args.validate_only:
+                print(f"ok {host}")
+            else:
+                write_conf(args.conf_only, conf_text)
+                print(f"wrote {args.conf_only}")
+            return 0
         zip_path = generate(
-            location=args.location,
-            unit=args.unit,
-            cms_url=args.cms_url,
-            cms_key=args.cms_key,
-            ts_authkey=args.ts_authkey,
-            display_group=args.display_group or None,
+            **settings,
             image_version=args.image_version.strip() or "1.0.0",
             out_dir=args.out_dir,
-            alert_lambda_url=args.alert_lambda_url,
-            alert_ingest_token=args.alert_ingest_token,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)

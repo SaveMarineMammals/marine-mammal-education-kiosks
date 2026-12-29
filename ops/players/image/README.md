@@ -80,6 +80,9 @@ non-t64 Trixie names) before `dpkg -i` so apt stays consistent for later stages
 Full Linux commands (Release vs soak artifact, `sha256sum`, `xzcat | dd`, boot
 partition `kiosk.conf`): [`ops/players/README.md`](../README.md).
 
+Windows 11 (scripted): [`install-player-windows.md`](../../runbooks/install-player-windows.md).
+Publish a permanent release: [`release-player-image.md`](../../runbooks/release-player-image.md).
+
 ## Per-kiosk config (local only)
 
 Generate on a trusted workstation — never via GitHub Actions inputs/artifacts:

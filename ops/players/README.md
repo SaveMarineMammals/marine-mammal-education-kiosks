@@ -38,6 +38,9 @@ into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 
 ## Image / config as code
 
+**On Windows 11**, use the scripted runbook instead of the steps below:
+[`../runbooks/install-player-windows.md`](../runbooks/install-player-windows.md).
+
 ### 1. Build or pick an approved golden image
 
 - **Approved fleet image:** GitHub Release tagged `player-image-v*` (e.g.
@@ -45,6 +48,8 @@ into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 - **Soak / pre-release:** Actions → **Player image** → Run workflow
   (`workflow_dispatch`). Download the run artifact (retained ~30 days); do not
   flash soak builds to production until approved and released.
+- **Publish a release that does not expire:**
+  [`../runbooks/release-player-image.md`](../runbooks/release-player-image.md).
 
 Recipe details: [`image/`](image/).
 
@@ -62,7 +67,7 @@ gh release list | grep player-image
 
 TAG=player-image-v1.0.0   # match the approved tag
 gh release download "$TAG" \
-  --pattern 'mmek-kiosk-*' \
+  --pattern '*.img.xz' \
   --pattern 'sha256sums.txt' \
   --pattern 'build-info.txt' \
   --dir ~/Downloads/mmek-images
@@ -124,7 +129,7 @@ Identify the SD device carefully (`lsblk`). **Wrong `of=` destroys disks.**
 # Example device — confirm yours (often /dev/sdX or /dev/mmcblkN)
 lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL
 
-IMG=~/Downloads/mmek-images/mmek-kiosk-1.0.0-b.42.img.xz   # match downloaded name
+IMG=~/Downloads/mmek-images/image_2026-01-31-mmek-kiosk-1.0.0-b.42.img.xz   # match downloaded name
 DEV=/dev/sdX                                         # NO partition suffix
 
 # Unmount any auto-mounted partitions on that device first
