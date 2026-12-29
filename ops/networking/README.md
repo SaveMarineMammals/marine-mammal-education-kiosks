@@ -18,7 +18,7 @@ Examples: `kiosk-lobby-01`, `kiosk-classroom-a-02`.
 - **Tailscale overlay:** CMS host (`tag:mmek-cms`) and every kiosk Pi (`tag:mmek-players`)
   join the same tailnet. Players reach the CMS over Tailscale for **HTTPS 443**
   (XMDS / WebSocket XMR) and **9505** (classic XMR). Operators use the same
-  overlay for SSH and the CMS UI. See
+  overlay for the CMS UI and SSH to the CMS; SSH to a Pi uses the LAN. See
   [`../runbooks/facility-tailscale.md`](../runbooks/facility-tailscale.md).
 - Facility **Ethernet** is the underlay (DHCP, internet, Tailscale direct/DERP)
   and a LAN break-glass path when the tailnet is down.
