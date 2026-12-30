@@ -3,9 +3,11 @@
 Put the **CMS host** and every **kiosk Pi** on one Tailscale tailnet. XMDS
 (HTTPS **443**) and classic XMR (**9505**) run over the overlay. Operators use
 the same tailnet for the CMS UI and for SSH **to the CMS**. SSH **to a Pi** uses its
-LAN IP address, because the policy below does not allow it over Tailscale. Facility
-Ethernet remains the underlay (DHCP, internet, Tailscale direct/DERP) and a LAN
-break-glass path.
+Wi-Fi LAN IP address, because the policy below does not allow it over Tailscale. Facility
+**Wi-Fi** is the player underlay (DHCP, internet, Tailscale direct/DERP) and a LAN
+break-glass path. The CMS host stays on Ethernet. Connect player Wi-Fi on first
+boot before Tailscale can join — see
+[`../networking/README.md`](../networking/README.md#player-wi-fi-on-first-boot).
 
 Canonical CMS hostname stays
 `server.kiosks.local.belize.savemarinemammals.com` (Let's Encrypt via Caddy).
@@ -166,11 +168,14 @@ restricted nameserver.
      --out-dir /tmp/kiosk-configs
    ```
 
-3. Copy `kiosk.conf` to the SD boot volume; power on.
-4. First-boot sets the hostname, runs
+3. Copy `kiosk.conf` to the SD boot volume; power on with a USB keyboard.
+4. On the console, set WLAN country `BZ` and join the facility Wi-Fi
+   ([commands](../networking/README.md#player-wi-fi-on-first-boot)).
+5. First-boot sets the hostname, waits for a network route, runs
    `tailscale up --advertise-tags=tag:mmek-players`, waits for a live tailnet,
    then starts Arexibo. `CMS_KEY` and `TS_AUTHKEY` are stripped from bootfs
-   afterward (same pattern as before).
+   afterward (same pattern as before). If first boot stopped without Wi-Fi:
+   `sudo systemctl start first-boot-kiosk`.
 
 Pi replace: [`replace-pi.md`](replace-pi.md) — generate a fresh config with a
 current `TS_AUTHKEY`; MagicDNS name matches `HOSTNAME`.
@@ -209,7 +214,7 @@ ufw status verbose
 curl -fsSI https://server.kiosks.local.belize.savemarinemammals.com/login
 ```
 
-On a Pi, over SSH to its LAN IP address (Pi images may lack `dig`/`resolvectl`):
+On a Pi, over SSH to its Wi-Fi LAN IP address (Pi images may lack `dig`/`resolvectl`):
 
 ```bash
 tailscale status
@@ -226,7 +231,7 @@ laptop on the tailnet: SSH to the CMS MagicDNS name and open the HTTPS CMS URL.
 
 | Situation | Action |
 | --- | --- |
-| Tailscale down, on-site | Use facility LAN IP/SSH; UFW still allows `FACILITY_LAN_CIDR` for 22/443/9505 |
+| Tailscale down, on-site | Use the Pi Wi-Fi LAN IP and SSH; UFW still allows `FACILITY_LAN_CIDR` for 22/443/9505 |
 | Need temporary world-open SSH | Console/LAN: `sudo ufw allow OpenSSH`, fix Tailscale, then re-run `install-tailscale.sh` with `TIGHTEN_UFW=1` |
 | Remove lockdown marker | Delete `/etc/mmek/tailscale-ufw.lock` only if you intentionally want `enable-cms-tls.sh` to restore Anywhere allows |
 | Rotate player auth keys | Mint a new `tag:mmek-players` key; use it on the next flash/`kiosk.conf`; revoke the old key in the admin console |

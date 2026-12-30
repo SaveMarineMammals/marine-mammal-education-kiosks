@@ -15,7 +15,7 @@ questions. Option names match too: `-DryRun` on Windows is `--dry-run` on Linux.
 1. Gather what you need
 2. Install the tools
 3. Flash the card
-4. Start the Pi
+4. Start the Pi and connect Wi-Fi
 5. Authorize it in CMS
 6. Check it
 

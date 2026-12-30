@@ -53,6 +53,35 @@ else
   echo -e "127.0.1.1\t${HOSTNAME}" >> /etc/hosts
 fi
 
+# Facility players use Wi-Fi as the underlay. Raspberry Pi OS keeps dual-band
+# Wi-Fi rfkill-blocked until a WLAN country is set. Unblock here, then wait so
+# the operator can join the facility SSID on the console before Tailscale.
+if command -v raspi-config >/dev/null 2>&1; then
+  raspi-config nonint do_wifi_country BZ || true
+fi
+if command -v rfkill >/dev/null 2>&1; then
+  rfkill unblock wifi || true
+fi
+if command -v nmcli >/dev/null 2>&1; then
+  nmcli radio wifi on || true
+fi
+
+echo "first-boot-kiosk: waiting for a default network route."
+echo "first-boot-kiosk: if this kiosk has no Wi-Fi yet, sign in on the console and run:"
+echo "first-boot-kiosk:   sudo nmcli --ask device wifi connect '<facility-ssid>'"
+NET_READY=0
+for _ in $(seq 1 360); do
+  if ip -4 route show default 2>/dev/null | grep -q .; then
+    NET_READY=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${NET_READY}" -ne 1 ]]; then
+  echo "first-boot-kiosk: no default route; connect Wi-Fi, then: sudo systemctl start first-boot-kiosk" >&2
+  exit 1
+fi
+
 # Join facility Tailscale before Arexibo (CMS_URL resolves via split DNS on the tailnet).
 if ! command -v tailscale >/dev/null 2>&1; then
   echo "first-boot-kiosk: tailscale not installed in image" >&2

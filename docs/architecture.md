@@ -38,9 +38,11 @@ Players pull layouts + media via XMDS (over facility Tailscale)
 
 Facility networking uses a **Tailscale overlay**: the CMS host and every kiosk Pi
 are tailnet peers (`tag:mmek-cms` / `tag:mmek-players`). XMDS/XMR and operator
-access to the CMS (SSH and UI) ride that overlay; SSH to a Pi uses the LAN. Ethernet
-stays the underlay and LAN break-glass path.
-See [`ops/runbooks/facility-tailscale.md`](../ops/runbooks/facility-tailscale.md).
+access to the CMS (SSH and UI) ride that overlay; SSH to a Pi uses the LAN.
+Kiosk Pis use facility **Wi-Fi** as the underlay and LAN break-glass path. The CMS
+host stays on Ethernet.
+See [`ops/runbooks/facility-tailscale.md`](../ops/runbooks/facility-tailscale.md)
+and [`ops/networking/README.md`](../ops/networking/README.md).
 
 Host install: [`ops/cms/scripts/deploy-cms-sync.sh`](../ops/cms/scripts/deploy-cms-sync.sh)
 and [`ops/runbooks/cms-content-sync.md`](../ops/runbooks/cms-content-sync.md).

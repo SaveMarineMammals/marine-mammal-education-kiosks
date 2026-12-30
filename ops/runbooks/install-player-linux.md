@@ -15,8 +15,9 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 
 ## 1. Gather what you need
 
-- [ ] Raspberry Pi 5, power supply, Ethernet cable, and a microSD card (128 GB
+- [ ] Raspberry Pi 5, power supply, USB keyboard, and a microSD card (128 GB
       recommended). See the [parts list](../../docs/facility-physical-setup.md).
+- [ ] The facility **Wi-Fi SSID and password**, from the team password manager.
 - [ ] A microSD card reader. **Everything on the card will be erased.**
 - [ ] The kiosk's **location** and **unit number**, such as `lobby` and `01`. These
       become the hostname `kiosk-lobby-01`.
@@ -120,11 +121,40 @@ because they would be saved in the command history.
 ## 4. Start the Pi
 
 1. Insert the card into the Pi with the power off.
-2. Connect Ethernet, HDMI to the panel, and the USB touch cable.
-3. Connect the power. First boot sets the hostname, joins Tailscale, starts the
-   player, and removes the keys from the card's boot partition.
-4. In the facility router, find the new device and **reserve its IP address**. Record
-   its MAC address, IP address, hostname and location in the private inventory.
+2. Connect HDMI to the panel, the USB touch cable, and a USB keyboard.
+3. Connect the power. Sign in at the kiosk as `mmek`. If the player is already on
+   the screen, press **Ctrl+Alt+F1** for a text sign-in.
+4. Configure Wi-Fi. Raspberry Pi OS blocks the radio until the WLAN country is set.
+   Replace `<facility-ssid>` with the facility network name. `--ask` prompts for
+   the password so it is not saved in the command history.
+
+   ```bash
+   sudo raspi-config nonint do_wifi_country BZ
+   sudo rfkill unblock wifi
+   sudo nmcli radio wifi on
+   nmcli device wifi rescan
+   nmcli device wifi list
+   sudo nmcli --ask device wifi connect '<facility-ssid>'
+   nmcli device status
+   ip -br addr show wlan0
+   cat /sys/class/net/wlan0/address
+   ```
+
+   `wlan0` should show `connected` and a LAN address. Full notes:
+   [`../networking/README.md`](../networking/README.md#player-wi-fi-on-first-boot).
+5. Finish first boot if it stopped without a network. Newer images wait for Wi-Fi;
+   earlier images fail Tailscale until you connect and start the unit again:
+
+   ```bash
+   test -f /var/lib/mmek/first-boot-complete || sudo systemctl start first-boot-kiosk.service
+   sudo journalctl -u first-boot-kiosk -b --no-pager
+   ```
+
+   First boot sets the hostname, joins Tailscale, starts the player, and removes
+   the keys from the card's boot partition.
+6. In the facility router, **reserve the Wi-Fi IP address** for the `wlan0` MAC.
+   Record the MAC address, IP address, hostname and location in the private
+   inventory. Remove the USB keyboard.
 
 ## 5. Authorize it in CMS
 
@@ -135,14 +165,14 @@ because they would be saved in the command history.
 
 ## 6. Check it
 
-Run this from the repository, with the Pi's LAN IP address:
+Run this from the repository, with the Pi's Wi-Fi LAN IP address:
 
 ```bash
 bash ops/players/scripts/check-kiosk.sh --target <pi-ip> --expected-hostname kiosk-lobby-01
 ```
 
 Add `--identity-file <path>` if your SSH key is not in the default location. Use the
-LAN IP address: the documented Tailscale policy does not allow SSH to players.
+Wi-Fi LAN IP address: the documented Tailscale policy does not allow SSH to players.
 
 All six lines should say `PASS`:
 
@@ -230,10 +260,13 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 
 | Problem | What to do |
 | --- | --- |
-| No answer on SSH | Check power, Ethernet and the IP address. Give first boot a few minutes |
+| Console says Wi-Fi is blocked by rfkill | Run the country and `rfkill` commands in [section 4](#4-start-the-pi) |
+| `wlan0` is unavailable or missing | Confirm `nmcli radio wifi` is `enabled`. If `wlan0` is missing, reseat power and check `rfkill list` |
+| Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. Scan again with `nmcli device wifi list` |
+| No answer on SSH | Check power, Wi-Fi association, and the IP address. Finish [section 4](#4-start-the-pi) first |
 | SSH permission denied | Use the key that matches `KIOSK_SSH_PUBKEY`, with `--identity-file` |
 | SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
-| First boot or Tailscale fails | Usually an expired, used or wrongly tagged key. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `--config-only`. Details: `sudo journalctl -u first-boot-kiosk` on the Pi |
+| First boot or Tailscale fails | Connect Wi-Fi, then `sudo systemctl start first-boot-kiosk`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `--config-only`. Details: `sudo journalctl -u first-boot-kiosk` on the Pi |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
 | Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
 | Black screen | Check the panel's input and the HDMI cable, then `sudo journalctl -u mmek-kiosk-display -u arexibo` on the Pi |

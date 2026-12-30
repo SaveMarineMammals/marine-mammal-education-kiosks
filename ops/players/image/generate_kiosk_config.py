@@ -177,17 +177,22 @@ def generate(
                 "",
                 "## 3. Network",
                 "",
-                f"- Create a DHCP reservation for this Pi's MAC → hostname `{host}`.",
+                f"- After Wi-Fi is connected, create a DHCP reservation for this Pi's "
+                f"**wlan0** MAC → hostname `{host}`.",
                 "- First-boot joins Tailscale as `tag:mmek-players` (see "
                 "`ops/runbooks/facility-tailscale.md`). XMDS uses the CMS hostname via "
-                "Tailscale split DNS.",
+                "Tailscale split DNS. The player underlay is facility Wi-Fi.",
                 "",
-                "## 4. Power on and authorize",
+                "## 4. Power on, connect Wi-Fi, and authorize",
                 "",
-                "1. Boot the kiosk; first-boot applies hostname, Tailscale, and Arexibo env.",
-                "2. In Xibo CMS → Displays: authorize the new display.",
-                f"3. Assign display group **`{group}`** (location/role, not exhibit name).",
-                "4. Set display profile to **1920×1080** landscape.",
+                "1. Boot the kiosk with a USB keyboard. Sign in as `mmek`.",
+                "2. Set WLAN country `BZ`, unblock Wi-Fi, and join the facility SSID "
+                "(see `ops/runbooks/install-player.md`).",
+                "3. If first-boot stopped without a network route: "
+                "`sudo systemctl start first-boot-kiosk`.",
+                "4. In Xibo CMS → Displays: authorize the new display.",
+                f"5. Assign display group **`{group}`** (location/role, not exhibit name).",
+                "6. Set display profile to **1920×1080** landscape.",
                 "",
                 "## Authentication note",
                 "",

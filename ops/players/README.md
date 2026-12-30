@@ -38,7 +38,7 @@ into GitHub Actions inputs, workflow artifacts, Issues, or PRs. Generate config
 
 ## Signing in to a kiosk
 
-**Use SSH with the kiosk private key.** Connect to the Pi's LAN IP address from the
+**Use SSH with the kiosk private key.** Connect to the Pi's Wi-Fi LAN IP address from the
 facility network, as user `mmek`:
 
 ```bash
@@ -57,8 +57,8 @@ The `mmek` password comes from the `KIOSK_USER_PASSWORD` repository secret. You 
 - **`sudo` commands.** From image **1.0.6**, `sudo` asks again after 30 minutes without
   use. Older images use the system default, normally 15 minutes. Each new SSH session
   asks again. Run `sudo -k` to end the time early.
-- **Signing in with a keyboard at the kiosk**, if SSH is not working. Press
-  **Ctrl+Alt+F1** for a text sign-in screen.
+- **Signing in with a keyboard at the kiosk**, including first-boot Wi-Fi setup and
+  when SSH is not working. Press **Ctrl+Alt+F1** for a text sign-in screen.
 
 ### Keep the key and password safe
 
@@ -246,19 +246,23 @@ udisksctl power-off -b /dev/sdX
 
 ### 6. Network, power on, authorize
 
-1. Create a DHCP reservation for the Pi MAC → hostname `kiosk-<location>-<nn>`.
-2. Insert the SD card, power on the kiosk; first-boot applies hostname, joins
-   Tailscale (`tag:mmek-players`), and writes Arexibo env.
-3. In CMS: authorize the display; assign a location/role **display group** (`lobby`,
+1. Insert the SD card, connect a USB keyboard, and power on.
+2. On the console, set WLAN country `BZ` and join facility Wi-Fi
+   ([commands](../networking/README.md#player-wi-fi-on-first-boot)). If first boot
+   stopped without a network: `sudo systemctl start first-boot-kiosk`.
+3. First-boot applies hostname, joins Tailscale (`tag:mmek-players`), and writes
+   Arexibo env.
+4. Create a DHCP reservation for the Pi **Wi-Fi** MAC → hostname `kiosk-<location>-<nn>`.
+5. In CMS: authorize the display; assign a location/role **display group** (`lobby`,
    not exhibit names).
-4. Set display profile to **1920×1080** landscape.
+6. Set display profile to **1920×1080** landscape.
 
 ## Bootstrap outline (golden image)
 
 1. Download + verify approved `mmek-kiosk-*` image; flash SD; place `kiosk.conf`
    **before** first power-on (next to `config.txt` on the FAT boot volume).
-2. First boot sets hostname `kiosk-<location>-<nn>`, joins Tailscale, writes Arexibo
-   env, and starts `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
+2. First boot sets hostname `kiosk-<location>-<nn>`, waits for Wi-Fi, joins Tailscale,
+   writes Arexibo env, and starts `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
   reliable X11/KMS; **1.0.2+** for Arexibo 0.6.5 pin; **1.0.4+** for Tailscale in
   the golden image and a clean apt graph after Arexibo install; **1.0.5+** for
   off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the
@@ -283,7 +287,8 @@ udisksctl power-off -b /dev/sdX
 
 - [ ] Approved Release (or approved soak) image downloaded and `sha256sum -c` OK
 - [ ] SD flashed; `kiosk.conf` on boot partition as `kiosk.conf`
-- [ ] Hostname + DHCP reservation set
+- [ ] WLAN country set and facility Wi-Fi connected
+- [ ] Hostname + Wi-Fi DHCP reservation set
 - [ ] Network + CMS reachable
 - [ ] Arexibo registered and authorized as required
 - [ ] Display group assigned
