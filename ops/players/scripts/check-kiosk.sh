@@ -117,7 +117,7 @@ while true; do
 done
 
 if ((${#results[@]} == 0)); then
-  echo "FAIL  ${TARGET} did not answer on SSH port 22. Check power, Ethernet and the IP address."
+  echo "FAIL  ${TARGET} did not answer on SSH port 22. Check power, Wi-Fi and the IP address."
   exit 1
 fi
 printf '%s\n' "${results[@]}"

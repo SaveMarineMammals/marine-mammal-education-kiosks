@@ -22,15 +22,18 @@
    ```
 
    Copy `kiosk.conf` from the zip bundle to the SD boot partition as `kiosk.conf`.
-4. Prefer reusing the same hostname and DHCP reservation (update MAC in DHCP).
+4. Prefer reusing the same hostname and DHCP reservation (update the new Pi **Wi-Fi**
+   MAC in DHCP).
    MagicDNS name matches `HOSTNAME`; remove or disable the old Pi’s Tailscale
    node in the admin console if it still appears online.
-5. Boot; first-boot re-applies hostname, joins Tailscale, and writes Arexibo env.
+5. Boot with a USB keyboard; join facility Wi-Fi
+   ([commands](../networking/README.md#player-wi-fi-on-first-boot)); first-boot
+   re-applies hostname, joins Tailscale, and writes Arexibo env.
 6. In CMS: decommission the old display if needed; authorize the new one into the
    **same display group**.
 7. Confirm schedules apply automatically via the display group (no per-exhibit rebinding).
-8. Verify playback / reboot persistence, then check the Pi over SSH, using its LAN IP
-   address. This needs the kiosk SSH key
+8. Verify playback / reboot persistence, then check the Pi over SSH, using its Wi-Fi
+   LAN IP address. This needs the kiosk SSH key
    ([Signing in to a kiosk](../players/README.md#signing-in-to-a-kiosk)):
 
    ```bash

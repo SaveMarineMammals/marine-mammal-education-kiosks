@@ -1,8 +1,8 @@
 [Unit]
 Description=MMEK first-boot kiosk configuration
 # hostnamectl needs D-Bus / hostnamed; do not use DefaultDependencies=no.
-After=local-fs.target dbus.socket systemd-hostnamed.service
-Wants=dbus.socket
+After=local-fs.target dbus.socket systemd-hostnamed.service NetworkManager.service
+Wants=dbus.socket NetworkManager.service
 Before=mmek-kiosk-display.service arexibo.service
 ConditionPathExists=!/var/lib/mmek/first-boot-complete
 ConditionPathExists=/boot/firmware/kiosk.conf
@@ -11,6 +11,8 @@ ConditionPathExists=/boot/firmware/kiosk.conf
 Type=oneshot
 ExecStart=/usr/local/sbin/first-boot-kiosk.sh
 RemainAfterExit=yes
+# Console Wi-Fi setup can take several minutes; default oneshot timeout is 90s.
+TimeoutStartSec=900
 
 [Install]
 WantedBy=multi-user.target

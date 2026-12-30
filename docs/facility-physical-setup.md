@@ -36,7 +36,7 @@ Manufacturer references:
 ## Architecture
 
 ```text
-  Wall (power + Ethernet drop)
+  Wall (power)
         |
         +-- WIB9060A frame only (no other wall hardware)
         |
@@ -46,7 +46,7 @@ Manufacturer references:
         |                          on display rear / mount brackets)
         +---- USB touch (USB-B) --+
                                   |
-                                  +-- Ethernet --> Xibo CMS (XMDS / XMR)
+                                  +-- Wi-Fi --> Tailscale --> Xibo CMS (XMDS / XMR)
 ```
 
 - **Day-1 video:** Pi drives one HDMI input; panel source locked to that input;
@@ -77,14 +77,14 @@ see [`ops/qa/`](../ops/qa/).
 | Power | **Official 27 W USB-C PSU** (5 V / 5 A); right-angle USB-C cable if needed for cavity fit |
 | Video cable | **0.3–0.5 m** Micro-HDMI (Pi) → HDMI (panel); use HDMI 2.0 or an HDMI 1.4 input on the LK7530i |
 | Touch cable | **0.3–0.5 m** USB-A (Pi) → **Touch Port** USB-B on the panel (Touch Port 1 or 2) |
-| Network | Short **Cat6** patch to facility LAN (Ethernet preferred over Wi-Fi); CMS reachability over Tailscale — [`ops/runbooks/facility-tailscale.md`](../ops/runbooks/facility-tailscale.md) |
+| Network | Onboard **Wi-Fi** to the facility WLAN; CMS reachability over Tailscale — [`ops/networking/README.md`](../ops/networking/README.md) and [`ops/runbooks/facility-tailscale.md`](../ops/runbooks/facility-tailscale.md) |
+| Commissioning | USB keyboard for first-boot Wi-Fi setup (remove afterward) |
 | Fasteners | **M4** screws/nuts to share display or mount-bracket holes with the 75 mm wings; cable ties and adhesive clips for strain relief |
 
-**Optional:** USB-C power extension; HDMI ferrite if interference appears; USB keyboard
-for commissioning only (remove afterward).
+**Optional:** USB-C power extension; HDMI ferrite if interference appears.
 
 Facility infrastructure (shared, not per-Pi SKUs): in-wall or recessed **AC duplex**
-and **Ethernet** behind the panel footprint so bricks and cables stay in the cavity.
+behind the panel footprint, plus facility **Wi-Fi** coverage at each kiosk.
 
 ## Mounting (clean wall rule)
 
@@ -113,7 +113,7 @@ Route everything in the cavity behind the panel.
 | From | To | Notes |
 | --- | --- | --- |
 | Wall AC | Panel power inlet + Pi 27 W PSU | Prefer a duplex recessed behind the panel |
-| Wall Ethernet | **Pi RJ45** | Prefer DHCP reservation by Pi MAC ([`ops/networking`](../ops/networking/README.md)). Do not rely on the panel’s disabled bottom LAN jack for the player. |
+| Facility Wi-Fi | Pi **wlan0** | Join on first boot with a USB keyboard ([commands](../ops/networking/README.md#player-wi-fi-on-first-boot)). Prefer a DHCP reservation by the **Wi-Fi** MAC. |
 | Pi Micro-HDMI | Panel **HDMI** in | Lock panel input to this source |
 | Pi USB-A | Panel **Touch Port 1 or 2** (USB-B) | Wire at day-1 even if content is non-interactive |
 
@@ -129,8 +129,10 @@ Fleet Pis use the **golden image** and **Kiosk config** pipelines — see
 2. Generate config (Actions → **Kiosk config**, or
    `python3 ops/players/image/generate_kiosk_config.py …`).
 3. Copy `kiosk.conf` to `/boot/firmware/kiosk.conf` on the SD boot partition.
-4. Power on; first-boot applies hostname and Arexibo CMS settings.
-5. Authorize the display in CMS into the location display group.
+4. Power on with a USB keyboard; set WLAN country `BZ` and join facility Wi-Fi
+   ([commands](../ops/networking/README.md#player-wi-fi-on-first-boot)).
+5. First-boot applies hostname, Tailscale, and Arexibo CMS settings.
+6. Authorize the display in CMS into the location display group.
 
 Player auth uses the shared **CMS Key** in `kiosk.conf` (not client certificates).
 
@@ -156,9 +158,9 @@ Player auth uses the shared **CMS Key** in `kiosk.conf` (not client certificates
 
 - [ ] WIB9060A installed; panel landscape and flush; no extra wall boxes
 - [ ] Pi in aluminium VESA case attached to display rear or mount brackets only
-- [ ] HDMI, USB touch, Ethernet, and power dressed in the rear cavity
+- [ ] HDMI, USB touch, and power dressed in the rear cavity
 - [ ] Approved golden image flashed; generated `kiosk.conf` on `/boot/firmware/`
-- [ ] Hostname + DHCP reservation set; CMS reachable
+- [ ] WLAN country set; facility Wi-Fi connected; Wi-Fi MAC DHCP reservation set; CMS reachable
 - [ ] Arexibo registered and authorized
 - [ ] Display group assigned; test layout plays at 1920×1080
 - [ ] Touch HID visible to the OS (even if layouts are non-interactive)

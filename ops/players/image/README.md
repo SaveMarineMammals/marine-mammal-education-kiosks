@@ -49,9 +49,12 @@ chains are trusted via Pi `ca-certificates`.
 - **Tailscale** via `stage-kiosk/04-tailscale` (pkgs.tailscale.com Debian suite; joins on
   first-boot as `tag:mmek-players` via `TS_AUTHKEY`)
 - `first-boot-kiosk.service` waits for D-Bus, reads `/boot/firmware/kiosk.conf` (CRLF-safe),
-  sets hostname, joins Tailscale, writes `/etc/mmek/arexibo.env`, optional
-  `/etc/mmek/alert.env` from `ALERT_*`, enables **and starts** display + player +
-  post-update health units, strips secrets from bootfs
+  sets hostname, sets WLAN country `BZ`, waits for a network route so the operator
+  can join facility Wi-Fi on the console, joins Tailscale, writes `/etc/mmek/arexibo.env`,
+  optional `/etc/mmek/alert.env` from `ALERT_*`, enables **and starts** display + player +
+  post-update health units, strips secrets from bootfs. Facility SSID and password are
+  **not** stored in the image or in `kiosk.conf` — see
+  [`../../networking/README.md`](../../networking/README.md#player-wi-fi-on-first-boot)
 - Unattended security upgrades with automatic reboot at **02:00** local
   (`America/Belize`); Arexibo remains apt-held
 - HDMI / `xrandr` forced toward **1920×1080** (Glance & Match canvas)

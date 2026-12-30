@@ -76,7 +76,7 @@ while ($true) {
 }
 
 if (-not $checks) {
-    Write-Host "FAIL  $Target did not answer on SSH port 22. Check power, Ethernet and the IP address." -ForegroundColor Red
+    Write-Host "FAIL  $Target did not answer on SSH port 22. Check power, Wi-Fi and the IP address." -ForegroundColor Red
     exit 1
 }
 $failed = 0

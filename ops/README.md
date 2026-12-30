@@ -9,7 +9,7 @@ Runbooks and conventions for Xibo CMS, Raspberry Pi players, networking, and med
 | [`players/`](players/) | Raspberry Pi bootstrap and Arexibo (community aarch64) |
 | [`players/image/`](players/image/) | Golden Pi image recipe + kiosk config generator |
 | [`qa/`](qa/) | Ephemeral Docker visual QA (CMS + headless player + captures); CI stills via `ci_timeline_preview.py` |
-| [`networking/`](networking/) | Hostnames, DHCP, Tailscale + firewall assumptions |
+| [`networking/`](networking/) | Hostnames, player Wi-Fi, DHCP, Tailscale + firewall assumptions |
 | [`runbooks/`](runbooks/) | Publish, retire, install a player (Windows or Linux), release a player image, replace a Pi, install CMS host, facility Tailscale, offline behavior |
 | [`cms/scripts/`](cms/scripts/) | Ubuntu/Docker bootstrap + Xibo CMS install helpers |
 | [`scripts/`](scripts/) | Shell helpers (`bootstrap-check.sh`, …) |
