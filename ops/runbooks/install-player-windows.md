@@ -134,18 +134,19 @@ Keys cannot be passed as options, because they would be saved in the command his
 2. Connect HDMI to the panel, the USB touch cable, and a USB keyboard.
 3. Connect the power. The login banner says to sign in as `mmek`. If the player is
    already on the screen, press **Ctrl+Alt+F1** for a text sign-in.
-4. Sign in as `mmek` and answer **Y** to
-   `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
-   password when sudo asks. The setup screens use a larger console font. Press
-   **Enter** to confirm, **Tab** or arrows to move, and **Esc** to go back.
-   Follow the prompts for WLAN country (default `BZ`; Enter accepts `BZ`). After
-   the country is accepted, wait while the screen says it is scanning for Wi-Fi
-   networks. The first network screen always offers a hidden network. Type the
-   Wi-Fi password masked; press **F2** to show or hide it while typing. The
-   summary never shows the password in the clear. If the join fails, enter the
-   password again; the old value is cleared. Confirm the summary. The script then
-   shows Tailscale progress and reminds you to **Authorise** the hostname in
-   Xibo CMS. Full notes:
+4. Sign in as `mmek` and choose **Yes** on
+   `Would you like to begin the automatic setup?`. Enter the `mmek`
+   password when sudo asks. The setup screens use a larger console font and
+   stay on the same blue dialogs. Press **Enter** to confirm, **Tab** or arrows
+   to move, and **Esc** to go back. Follow the prompts for WLAN country
+   (default `BZ`; Enter accepts `BZ`). After the country is accepted, wait
+   while the screen says it is scanning for Wi-Fi networks. The first network
+   screen always offers a hidden network. Type the Wi-Fi password masked;
+   press **F2** to show or hide it while typing. The summary never shows the
+   password in the clear. If the join fails, enter the password again; the old
+   value is cleared. Confirm the summary. Wait dialogs then cover connecting,
+   Tailscale, and player start. The script then reminds you to **Authorise**
+   the hostname in Xibo CMS. Full notes:
    [`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
 5. If setup was skipped or stopped, run `sudo mmek-wifi-setup`. First boot logs
    stay off the screen:
@@ -258,7 +259,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | Problem | What to do |
 | --- | --- |
 | Login does not offer automatic setup | Run `sudo mmek-wifi-setup` |
-| Setup says it is already running | Answer **Y** to start anyways, or finish the other session |
+| Setup says it is already running | Choose **Yes** to start anyways, or finish the other session |
 | Console says Wi-Fi is blocked by rfkill | Start `sudo mmek-wifi-setup` and set the WLAN country |
 | `wlan0` is unavailable or missing | Confirm `nmcli radio wifi` is `enabled`. If `wlan0` is missing, reseat power and check `rfkill list` |
 | Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. The setup script clears the failed password so you can type it again. Rescan or choose a hidden network if needed |

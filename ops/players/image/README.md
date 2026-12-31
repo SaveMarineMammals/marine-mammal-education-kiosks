@@ -82,7 +82,9 @@ chains are trusted via Pi `ca-certificates`.
   password entry masked, uses **F2** to show or hide the password on that
   screen, and never prints the password on the confirm summary. Recipe **1.0.10+**
   pins the Arexibo hardware key to the kiosk hostname so a reflash reconnects the
-  existing CMS display. Mocked setup tests:
+  existing CMS display. Recipe **1.0.11+** keeps first-boot setup on the same
+  blue dialogs from the begin-setup question through player start, using wait
+  popups for scan, connect, Tailscale/CMS, and player start. Mocked setup tests:
   `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
