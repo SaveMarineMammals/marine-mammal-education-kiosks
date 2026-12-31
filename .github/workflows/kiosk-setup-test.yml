@@ -1,0 +1,28 @@
+name: Kiosk setup test
+
+on:
+  pull_request:
+    paths:
+      - "ops/players/image/**"
+      - "ops/networking/README.md"
+      - "docs/local-testing.md"
+      - ".github/workflows/kiosk-setup-test.yml"
+
+concurrency:
+  group: kiosk-setup-test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    name: Kiosk setup script
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Syntax-check setup script
+        run: bash -n ops/players/image/stage-kiosk/files/mmek-wifi-setup.sh
+
+      - name: Run mocked setup tests
+        run: bash ops/players/image/tests/test_mmek_wifi_setup.sh

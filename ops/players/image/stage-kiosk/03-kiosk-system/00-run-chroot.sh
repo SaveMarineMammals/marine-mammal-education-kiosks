@@ -24,10 +24,19 @@ install -d -m 0750 /var/log/mmek
 chown -R kiosk:kiosk /var/lib/arexibo
 
 # Prefer 1920x1080 for Glance & Match (panel may be native 4K / ultrawide).
+# Firmware hdmi_* still helps the pre-KMS console. Pi 5 KMS ignores those
+# after the kernel takes over, so lock 1080p60 on the kernel cmdline too.
 BOOT_CFG=""
+BOOT_CMDLINE=""
 for candidate in /boot/firmware/config.txt /boot/config.txt; do
   if [[ -f "${candidate}" ]]; then
     BOOT_CFG="${candidate}"
+    break
+  fi
+done
+for candidate in /boot/firmware/cmdline.txt /boot/cmdline.txt; do
+  if [[ -f "${candidate}" ]]; then
+    BOOT_CMDLINE="${candidate}"
     break
   fi
 done
@@ -35,12 +44,27 @@ if [[ -n "${BOOT_CFG}" ]]; then
   if ! grep -q 'hdmi_group=1' "${BOOT_CFG}"; then
     cat >> "${BOOT_CFG}" <<'EOF'
 
-# MMEK kiosk: force CEA 1080p60 (Glance & Match canvas)
+# MMEK kiosk: firmware 1080p60 for the early console (KMS uses cmdline video=)
 hdmi_group=1
 hdmi_mode=16
 hdmi_force_hotplug=1
 EOF
   fi
+fi
+if [[ -n "${BOOT_CMDLINE}" ]]; then
+  cmdline="$(tr -d '\r' < "${BOOT_CMDLINE}" | tr '\n' ' ')"
+  # Keep cmdline.txt as a single line.
+  for token in \
+    'video=HDMI-A-1:1920x1080@60D' \
+    'video=HDMI-A-2:1920x1080@60D' \
+    'consoleblank=0'; do
+    if [[ " ${cmdline} " != *" ${token} "* ]]; then
+      cmdline="${token} ${cmdline}"
+    fi
+  done
+  # Collapse repeated spaces and force a single trailing newline.
+  cmdline="$(printf '%s' "${cmdline}" | awk '{$1=$1; print}')"
+  printf '%s\n' "${cmdline}" > "${BOOT_CMDLINE}"
 fi
 
 # Disable console blanking
@@ -51,6 +75,7 @@ mkdir -p /etc/systemd/system/getty@tty1.service.d
 # Keep tty1 available for recovery; graphical session uses vt7 via xinit.
 
 systemctl enable first-boot-kiosk.service
+systemctl enable mmek-hdmi-status.service
 # Display + arexibo are enabled by first-boot after kiosk.conf is present.
 systemctl disable arexibo.service mmek-kiosk-display.service 2>/dev/null || true
 # Health runs after first-boot enables the player stack; enable unit now.

@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+STATE="${MMEK_FAKE_STATE:?MMEK_FAKE_STATE is required}"
+printf 'raspi-config %s\n' "$*" >> "${STATE}/raspi-config.log"
+exit 0

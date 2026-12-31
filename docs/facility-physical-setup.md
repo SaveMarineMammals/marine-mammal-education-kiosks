@@ -149,7 +149,9 @@ Player auth uses the shared **CMS Key** in `kiosk.conf` (not client certificates
 **Pi (golden image defaults)**
 
 - OS/player: baked by [`ops/players/image/`](../ops/players/image/) (Lite + Arexibo).
-- HDMI forced toward **1920×1080@60** — do not drive full 4K for current layouts.
+- HDMI locked to **1920×1080@60** with KMS `cmdline.txt` `video=` flags; firmware
+  `hdmi_*` applies only to the early boot console. Do not drive full 4K for
+  current layouts.
 - Hostname from `kiosk.conf`: `kiosk-<location>-<nn>`; CMS display name matches.
 - Assign a **location/role display group** (`lobby`, not exhibit names).
 - Touch: after USB connect, confirm the HID device appears (`libinput` / `evdev`);

@@ -130,7 +130,7 @@ because they would be saved in the command history.
    `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
    password when sudo asks. The setup screens use a larger console font. Press
    **Enter** to confirm, **Tab** or arrows to move, and **Esc** to go back.
-   Follow the prompts for WLAN country (default `BZ`). The first network screen
+   Follow the prompts for WLAN country (default `BZ`; Enter accepts `BZ`). The first network screen
    scans nearby SSIDs and always offers a hidden network. You can show the Wi-Fi
    password while typing. If the join fails, enter the password again; the old
    value is cleared. Confirm the summary. The script then shows Tailscale
@@ -266,7 +266,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | First boot or Tailscale fails | Finish Wi-Fi in `sudo mmek-wifi-setup`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `--config-only`. Details: `sudo cat /var/log/mmek/first-boot-kiosk.log` |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
 | Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
-| Black screen | Check the panel's input and the HDMI cable, then `sudo journalctl -u mmek-kiosk-display -u arexibo` on the Pi |
+| Black screen | Unplug and replug HDMI if needed to restore the console, then run `sudo mmek-hdmi-status` and read `/var/log/mmek/hdmi-status.log`. Also check the HDMI cable and `sudo journalctl -u mmek-kiosk-display -u arexibo` |
 
 ## Related
 

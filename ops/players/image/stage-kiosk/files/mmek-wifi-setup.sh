@@ -5,13 +5,16 @@
 # Tailscale; it does not configure Wi-Fi or write to the screen.
 set -euo pipefail
 
-RUN_DIR="/run/mmek"
+RUN_DIR="${MMEK_RUN_DIR:-/run/mmek}"
 SEM_FILE="${RUN_DIR}/setup-in-progress"
 INSTANCE_DIR="${RUN_DIR}/setup-instances"
 UI_DONE="${RUN_DIR}/setup-ui-complete"
-MARKER="/var/lib/mmek/first-boot-complete"
-ENV_FILE="/etc/mmek/arexibo.env"
-FIRST_BOOT_LOG="/var/log/mmek/first-boot-kiosk.log"
+MARKER="${MMEK_MARKER:-/var/lib/mmek/first-boot-complete}"
+ENV_FILE="${MMEK_ENV_FILE:-/etc/mmek/arexibo.env}"
+FIRST_BOOT_LOG="${MMEK_FIRST_BOOT_LOG:-/var/log/mmek/first-boot-kiosk.log}"
+KIOSK_CONF="${MMEK_KIOSK_CONF:-/boot/firmware/kiosk.conf}"
+ISSUE_FILE="${MMEK_ISSUE_FILE:-/etc/issue}"
+WLAN_MAC_FILE="${MMEK_WLAN_MAC_FILE:-/sys/class/net/wlan0/address}"
 DEFAULT_COUNTRY="BZ"
 ACCEPTED=0
 REGISTERED=0
@@ -28,23 +31,60 @@ usage() {
   echo "Usage: mmek-wifi-setup [--accepted]" >&2
 }
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --accepted) ACCEPTED=1 ;;
-    -h|--help) usage; exit 0 ;;
-    *) usage; exit 2 ;;
-  esac
-  shift
-done
-
 have_whiptail() {
   command -v whiptail >/dev/null 2>&1 && [[ -c /dev/tty ]]
 }
 
+setup_pause() {
+  local seconds="$1"
+  if [[ "${MMEK_SETUP_FAST:-0}" == 1 ]]; then
+    return 0
+  fi
+  sleep "${seconds}"
+}
+
+# Read one line from the HDMI console when stdin is not a terminal.
+# Tests set MMEK_SETUP_TEST=1 so piped answers stay on stdin.
+read_console() {
+  local silent=0
+  if [[ "${1:-}" == "-s" ]]; then
+    silent=1
+    shift
+  fi
+  local -n _mmek_read_dest="$1"
+  local _mmek_read_val=""
+  if (( silent )); then
+    if [[ -t 0 ]]; then
+      IFS= read -r -s _mmek_read_val || true
+    elif [[ -c /dev/tty && "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+      IFS= read -r -s _mmek_read_val </dev/tty || true
+    else
+      IFS= read -r -s _mmek_read_val || true
+    fi
+  else
+    if [[ -t 0 ]]; then
+      IFS= read -r _mmek_read_val || true
+    elif [[ -c /dev/tty && "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+      IFS= read -r _mmek_read_val </dev/tty || true
+    else
+      IFS= read -r _mmek_read_val || true
+    fi
+  fi
+  _mmek_read_dest="${_mmek_read_val}"
+}
+
+trim_ws() {
+  local value="$1"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  printf '%s' "${value}"
+}
+
 prepare_console() {
-  if [[ -c /dev/tty ]]; then
-    exec </dev/tty >/dev/tty 2>/dev/tty || true
-    stty sane </dev/tty >/dev/tty 2>/dev/tty || true
+  # Do not exec-redirect stdout/stderr. Callers capture ui_input/ui_password
+  # with command substitution; sending those fds to /dev/tty drops the answer.
+  if [[ -c /dev/tty && "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+    stty sane </dev/tty >/dev/null 2>&1 || true
   fi
   if [[ -z "${TERM:-}" || "${TERM}" == "dumb" || "${TERM}" == "unknown" ]]; then
     export TERM=linux
@@ -54,7 +94,9 @@ prepare_console() {
 
 refresh_term_size() {
   local size=""
-  size="$(stty size 2>/dev/null || true)"
+  if [[ "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+    size="$(stty size 2>/dev/null || true)"
+  fi
   if [[ "${size}" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
     TERM_ROWS="${BASH_REMATCH[1]}"
     TERM_COLS="${BASH_REMATCH[2]}"
@@ -139,7 +181,7 @@ prompt_yes_no() {
   fi
   while true; do
     printf '%s [%s] ' "${prompt}" "${hint}"
-    IFS= read -r reply || true
+    read_console reply
     reply="${reply#"${reply%%[![:space:]]*}"}"
     reply="${reply%"${reply##*[![:space:]]}"}"
     if [[ -z "${reply}" ]]; then
@@ -180,7 +222,8 @@ ${KEY_HINT}" "$(dlg_height 20)" "$(dlg_width 78)"
   fi
   printf '\n%s\n' "${text}"
   printf 'Press Enter to continue. '
-  IFS= read -r _ || true
+  local _unused=""
+  read_console _unused
 }
 
 ui_input() {
@@ -206,8 +249,9 @@ ${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" "${default}" 3>&1 1>&2 2>&3)"
     fi
     USE_WHIPTAIL=0
   fi
-  printf '%s [%s]: ' "${prompt}" "${default}"
-  IFS= read -r value || true
+  # Prompts must not go to stdout: callers capture the answer with $().
+  printf '%s [%s]: ' "${prompt}" "${default}" >&2
+  read_console value
   if [[ -z "${value}" ]]; then
     value="${default}"
   fi
@@ -236,9 +280,9 @@ ${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
     fi
     USE_WHIPTAIL=0
   fi
-  printf '%s' "${prompt}"
-  IFS= read -r -s value || true
-  printf '\n'
+  printf '%s' "${prompt}" >&2
+  read_console -s value
+  printf '\n' >&2
   printf '%s' "${value}"
 }
 
@@ -334,8 +378,8 @@ cms_host() {
   local url=""
   if [[ -f "${ENV_FILE}" ]]; then
     url="$(awk -F= '/^CMS_URL=/{print substr($0,9); exit}' "${ENV_FILE}")"
-  elif [[ -f /boot/firmware/kiosk.conf ]]; then
-    url="$(awk -F= '/^CMS_URL=/{print substr($0,9); exit}' /boot/firmware/kiosk.conf)"
+  elif [[ -f "${KIOSK_CONF}" ]]; then
+    url="$(awk -F= '/^CMS_URL=/{print substr($0,9); exit}' "${KIOSK_CONF}")"
   fi
   url="${url#https://}"
   url="${url#http://}"
@@ -362,7 +406,7 @@ wait_for_wlan() {
     if nmcli -g GENERAL.DEVICE device show wlan0 >/dev/null 2>&1; then
       return 0
     fi
-    sleep 1
+    setup_pause 1
   done
   return 1
 }
@@ -397,7 +441,7 @@ list_networks() {
 
 scan_networks() {
   nmcli device wifi rescan >/dev/null 2>&1 || true
-  sleep 2
+  setup_pause 2
   list_networks || true
 }
 
@@ -479,7 +523,7 @@ ${KEY_HINT}" "$(dlg_height 22)" "$(dlg_width 78)" "$(menu_rows)" "${args[@]}" 3>
       echo "  X) Exit setup"
       echo "  B) Back"
       printf 'Selection: '
-      IFS= read -r choice || true
+      read_console choice
     fi
     case "${choice}" in
       R|r) continue ;;
@@ -534,6 +578,7 @@ connect_wifi() {
       echo "Setup cancelled. Run sudo mmek-wifi-setup later if needed."
       exit 1
     }
+    country="$(trim_ws "${country}")"
     if [[ "${country}" == "?" ]]; then
       ui_msg "Use a two-letter ISO country code. Examples: BZ US GB MX GT HN SV CR PA"
       continue
@@ -604,7 +649,7 @@ Connect with these settings?"
             ready=1
             break
           fi
-          sleep 2
+          setup_pause 2
         done
         password=""
         if [[ "${ready}" -ne 1 ]]; then
@@ -613,7 +658,7 @@ Connect with these settings?"
           continue
         fi
         WLAN_IP="$(ip -4 -br addr show wlan0 | awk '{print $3}')"
-        WLAN_MAC="$(cat /sys/class/net/wlan0/address 2>/dev/null || true)"
+        WLAN_MAC="$(cat "${WLAN_MAC_FILE}" 2>/dev/null || true)"
         ui_msg "Wi-Fi connected.
 Address: ${WLAN_IP:-unknown}
 wlan0 MAC: ${WLAN_MAC:-unknown}
@@ -683,7 +728,7 @@ EOF
     if [[ "${first_boot_ok}" == "yes" && "${ts_ok}" == "yes" && "${cms_ok}" == "yes" ]]; then
       echo
       echo "Network setup looks good."
-      sleep 2
+      setup_pause 2
       return 0
     fi
     if [[ "$(first_boot_state)" == "failed" ]]; then
@@ -691,10 +736,11 @@ EOF
       echo "First boot stopped. Details are in ${FIRST_BOOT_LOG}."
       echo
       printf 'Press Enter to retry first boot, or Ctrl+C to leave setup. '
-      IFS= read -r _ || true
+      local _retry=""
+      read_console _retry
       ensure_first_boot
     fi
-    sleep 2
+    setup_pause 2
   done
 }
 
@@ -706,8 +752,8 @@ release_screen_and_watch_player() {
   local host display_group
   host="$(hostname -s 2>/dev/null || hostname)"
   display_group=""
-  if [[ -f /boot/firmware/kiosk.conf ]]; then
-    display_group="$(awk -F= '/^DISPLAY_GROUP=/{print $2; exit}' /boot/firmware/kiosk.conf)"
+  if [[ -f "${KIOSK_CONF}" ]]; then
+    display_group="$(awk -F= '/^DISPLAY_GROUP=/{print $2; exit}' "${KIOSK_CONF}")"
   fi
   ui_msg "Authorise this display in Xibo CMS.
 
@@ -747,68 +793,92 @@ EOF
     if [[ "${display_ok}" == "yes" && "${player_ok}" == "yes" && "${registered}" == "yes" ]]; then
       break
     fi
-    sleep 2
+    setup_pause 2
   done
   ui_msg "Setup on this kiosk is finished.
 
 If ${host} is not authorised yet, authorise it in Xibo CMS Displays.
 After authorisation, scheduled content should appear on the panel.
 You can remove the USB keyboard."
-  cat > /etc/issue <<'EOF'
+  cat > "${ISSUE_FILE}" <<'EOF'
 \S
 Kernel \r on an \m (\l)
 
 EOF
-  chmod 0644 /etc/issue
+  chmod 0644 "${ISSUE_FILE}"
 }
 
 # --- main -------------------------------------------------------------------
 
-if [[ ! -t 0 && ! -c /dev/tty ]]; then
-  echo "mmek-wifi-setup needs an interactive console." >&2
-  exit 1
-fi
+main() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --accepted) ACCEPTED=1 ;;
+      -h|--help) usage; exit 0 ;;
+      *) usage; exit 2 ;;
+    esac
+    shift
+  done
 
-prepare_console
-
-if [[ "${ACCEPTED}" -eq 0 ]]; then
-  echo
-  if ! prompt_yes_no "Would you like to begin the automatic setup?" Y; then
-    echo "Setup skipped. Run sudo mmek-wifi-setup later if needed."
-    exit 0
+  if [[ ! -t 0 ]] && ! { [[ -c /dev/tty ]] && true </dev/tty; } 2>/dev/null; then
+    # Mocked tests run on GitHub Actions without a controlling terminal.
+    # Production still requires stdin or an openable /dev/tty.
+    if [[ "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+      echo "mmek-wifi-setup needs an interactive console." >&2
+      exit 1
+    fi
   fi
-fi
 
-need_root
-trap cleanup EXIT
+  prepare_console
 
-prepare_console
-enlarge_console_font
-if have_whiptail; then
-  USE_WHIPTAIL=1
-fi
-
-install -d -m 0755 "${RUN_DIR}"
-if setup_is_running; then
-  echo
-  echo "Automatic setup is already running in another session."
-  if ! prompt_yes_no "Start anyways?" N; then
-    echo "Leaving the other setup session running."
-    REGISTERED=0
-    trap - EXIT
-    exit 0
+  if [[ "${ACCEPTED}" -eq 0 ]]; then
+    echo
+    if ! prompt_yes_no "Would you like to begin the automatic setup?" Y; then
+      echo "Setup skipped. Run sudo mmek-wifi-setup later if needed."
+      exit 0
+    fi
   fi
-fi
-register_instance
 
-if ! wifi_connected; then
-  connect_wifi
-else
-  ui_msg "Wi-Fi is already connected.
+  need_root
+  trap cleanup EXIT
+
+  prepare_console
+  enlarge_console_font
+  if have_whiptail; then
+    USE_WHIPTAIL=1
+  fi
+  if [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 0 ]]; then
+    USE_WHIPTAIL=0
+  elif [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 1 ]]; then
+    USE_WHIPTAIL=1
+  fi
+
+  install -d -m 0755 "${RUN_DIR}"
+  if setup_is_running; then
+    echo
+    echo "Automatic setup is already running in another session."
+    if ! prompt_yes_no "Start anyways?" N; then
+      echo "Leaving the other setup session running."
+      REGISTERED=0
+      trap - EXIT
+      exit 0
+    fi
+  fi
+  register_instance
+
+  if ! wifi_connected; then
+    connect_wifi
+  else
+    ui_msg "Wi-Fi is already connected.
 Address: $(ip -4 -br addr show wlan0 | awk '{print $3}')
-wlan0 MAC: $(cat /sys/class/net/wlan0/address 2>/dev/null || true)"
-fi
+wlan0 MAC: $(cat "${WLAN_MAC_FILE}" 2>/dev/null || true)"
+  fi
 
-ensure_first_boot
-show_progress
-release_screen_and_watch_player
+  ensure_first_boot
+  show_progress
+  release_screen_and_watch_player
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

@@ -1,2 +1,3 @@
 MMEK kiosk setup is not finished.
 Sign in as mmek to begin automatic setup.
+HDMI debug: sudo mmek-hdmi-status
