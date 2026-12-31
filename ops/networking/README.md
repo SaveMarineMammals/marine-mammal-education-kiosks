@@ -55,11 +55,14 @@ Would you like to begin the automatic setup? [Y/n]
 Enter accepts **Y**. The script then asks for the `mmek` sudo password and
 switches the console to a larger font for the 70-inch panel. Use the USB
 keyboard: **Enter** confirms, **Tab** or arrows move, and **Esc** goes back or
-leaves. Follow WLAN country (default `BZ`; Enter accepts `BZ`). The first network screen scans
-nearby SSIDs and always offers **Enter a hidden network**. When more networks
-are in range than fit on the screen, **Up/Down** scrolls the list. For a secured
-network, choose whether to show the password while typing, then confirm. If
-the join fails, the old password is cleared so the next try uses the new one.
+leaves. Follow WLAN country (default `BZ`; Enter accepts `BZ`). After the
+country is accepted, the screen says it is scanning for Wi-Fi networks, then
+opens the network list. Rescan shows the same scanning message. The list always
+offers **Enter a hidden network**. When more networks are in range than fit on
+the screen, **Up/Down** scrolls the list. For a secured network, type the
+password masked. **Enter** submits it. **F2** shows or hides the password on
+that same screen. The confirm summary always masks the password. If the join
+fails, the old password is cleared so the next try uses the new one.
 The script then shows Tailscale and CMS progress and reminds you to
 **Authorise** the hostname in Xibo CMS **Displays**.
 

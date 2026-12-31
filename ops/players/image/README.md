@@ -75,7 +75,10 @@ chains are trusted via Pi `ca-certificates`.
   with a hidden-SSID choice, and a cleared password retry. Enter accepts the
   default WLAN country `BZ` (recipe **1.0.8+**). Recipe **1.0.9+** keeps the
   tty1 login prompt free of leftover Trixie cloud-init lines and sizes the
-  Wi-Fi menu to the console so a long scan scrolls in one dialog. Mocked setup
+  Wi-Fi menu to the console so a long scan scrolls in one dialog. After the
+  country is accepted, setup shows that a Wi-Fi scan is underway, starts
+  password entry masked, uses **F2** to show or hide the password on that
+  screen, and never prints the password on the confirm summary. Mocked setup
   tests:
   `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
 

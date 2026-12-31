@@ -22,6 +22,8 @@ USE_WHIPTAIL=0
 TERM_ROWS=24
 TERM_COLS=80
 KEY_HINT="Enter = OK. Tab or arrows move. Esc goes back."
+PASSWORD_KEY_HINT="Enter = OK. F2 shows or hides the password. Esc goes back."
+PASSWORD_STTY_SAVE=""
 SELECTED_SSID=""
 SELECTED_SECURITY=""
 SELECTED_HIDDEN=0
@@ -376,7 +378,7 @@ ui_password() {
     value="$(whiptail --title "MMEK kiosk setup" --ok-button "OK" --cancel-button "Cancel" \
       --passwordbox "${prompt}
 
-${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
+${PASSWORD_KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
     rc=$?
     set -e
     if [[ "${rc}" -eq 0 ]]; then
@@ -392,6 +394,207 @@ ${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
   read_console -s value
   printf '\n' >&2
   printf '%s' "${value}"
+}
+
+ui_infobox() {
+  local text="$1"
+  local rc=0
+  prepare_console
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    set +e
+    whiptail --title "MMEK kiosk setup" --infobox "${text}" \
+      "$(dlg_height 8)" "$(dlg_width 78)"
+    rc=$?
+    set -e
+    if ! whiptail_failed "${rc}"; then
+      return 0
+    fi
+  fi
+  printf '\n%s\n' "${text}" >&2
+}
+
+ui_scanning() {
+  ui_infobox "Scanning for Wi-Fi networks..."
+}
+
+password_tty_ready() {
+  [[ -c /dev/tty || -t 0 || "${MMEK_PASSWORD_KEYS:-0}" == 1 ]]
+}
+
+password_ui() {
+  if [[ "${MMEK_SETUP_TEST:-0}" != 1 && -c /dev/tty ]]; then
+    printf '%s' "$1" >/dev/tty
+  else
+    printf '%s' "$1" >&2
+  fi
+}
+
+restore_password_tty() {
+  if [[ -z "${PASSWORD_STTY_SAVE}" ]]; then
+    return 0
+  fi
+  if [[ -c /dev/tty && "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+    stty "${PASSWORD_STTY_SAVE}" </dev/tty >/dev/null 2>&1 || stty sane </dev/tty >/dev/null 2>&1 || true
+  elif [[ -t 0 ]]; then
+    stty "${PASSWORD_STTY_SAVE}" >/dev/null 2>&1 || stty sane >/dev/null 2>&1 || true
+  fi
+  PASSWORD_STTY_SAVE=""
+}
+
+save_password_tty() {
+  PASSWORD_STTY_SAVE=""
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 && "${MMEK_PASSWORD_KEYS:-0}" == 1 && ! -t 0 ]]; then
+    return 0
+  fi
+  if [[ -c /dev/tty && "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+    PASSWORD_STTY_SAVE="$(stty -g </dev/tty 2>/dev/null || true)"
+    stty -echo -icanon min 1 time 0 </dev/tty >/dev/null 2>&1 || true
+  elif [[ -t 0 ]]; then
+    PASSWORD_STTY_SAVE="$(stty -g 2>/dev/null || true)"
+    stty -echo -icanon min 1 time 0 >/dev/null 2>&1 || true
+  fi
+}
+
+read_password_byte() {
+  local dest_name="$1"
+  local timeout="${2:-}"
+  local _mmek_pw_byte=""
+  local rc=0
+  if [[ -n "${timeout}" ]]; then
+    if [[ -t 0 || "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+      IFS= read -r -n1 -t "${timeout}" _mmek_pw_byte || rc=$?
+    elif [[ -c /dev/tty ]]; then
+      IFS= read -r -n1 -t "${timeout}" _mmek_pw_byte </dev/tty || rc=$?
+    else
+      IFS= read -r -n1 -t "${timeout}" _mmek_pw_byte || rc=$?
+    fi
+  else
+    if [[ -t 0 || "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+      IFS= read -r -n1 _mmek_pw_byte || rc=$?
+    elif [[ -c /dev/tty ]]; then
+      IFS= read -r -n1 _mmek_pw_byte </dev/tty || rc=$?
+    else
+      IFS= read -r -n1 _mmek_pw_byte || rc=$?
+    fi
+  fi
+  printf -v "${dest_name}" '%s' "${_mmek_pw_byte}"
+  return "${rc}"
+}
+
+password_display_text() {
+  local password="$1"
+  local visible="$2"
+  local i shown=""
+  if [[ "${visible}" -eq 1 ]]; then
+    printf '%s' "${password}"
+    return 0
+  fi
+  for ((i = 0; i < ${#password}; i++)); do
+    shown+="*"
+  done
+  printf '%s' "${shown}"
+}
+
+redraw_password_line() {
+  local password="$1"
+  local visible="$2"
+  password_ui $'\r'"Password: $(password_display_text "${password}" "${visible}")"$'\033[K'
+}
+
+read_escape_password_key() {
+  local dest_name="$1"
+  local rest=""
+  local _mmek_esc_byte=""
+  printf -v "${dest_name}" '%s' "esc"
+  if ! read_password_byte _mmek_esc_byte 0.15; then
+    return 0
+  fi
+  rest="${_mmek_esc_byte}"
+  if [[ "${_mmek_esc_byte}" == "[" ]]; then
+    if ! read_password_byte _mmek_esc_byte 0.15; then
+      return 0
+    fi
+    rest+="${_mmek_esc_byte}"
+    if [[ "${_mmek_esc_byte}" == "[" ]]; then
+      if ! read_password_byte _mmek_esc_byte 0.15; then
+        return 0
+      fi
+      rest+="${_mmek_esc_byte}"
+    elif [[ "${_mmek_esc_byte}" =~ [0-9] ]]; then
+      while read_password_byte _mmek_esc_byte 0.15; do
+        rest+="${_mmek_esc_byte}"
+        [[ "${_mmek_esc_byte}" == "~" ]] && break
+      done
+    fi
+  elif [[ "${_mmek_esc_byte}" == "O" ]]; then
+    if read_password_byte _mmek_esc_byte 0.15; then
+      rest+="${_mmek_esc_byte}"
+    fi
+  fi
+  case "${rest}" in
+    "[[B"|OQ|"12~") printf -v "${dest_name}" '%s' "f2" ;;
+  esac
+}
+
+ui_password_keys() {
+  local prompt="$1"
+  local password=""
+  local visible=0
+  local ch=""
+  local key=""
+  local rc=0
+
+  prepare_console
+  password_ui $'\n'"${prompt}"$'\n'"${PASSWORD_KEY_HINT}"$'\n\n'
+  save_password_tty
+  redraw_password_line "${password}" "${visible}"
+
+  while true; do
+    rc=0
+    read_password_byte ch || rc=$?
+    if [[ "${rc}" -ne 0 && -z "${ch}" ]]; then
+      restore_password_tty
+      password_ui $'\n'
+      return 1
+    fi
+    if [[ -z "${ch}" || "${ch}" == $'\n' || "${ch}" == $'\r' ]]; then
+      restore_password_tty
+      password_ui $'\n'
+      printf '%s' "${password}"
+      return 0
+    fi
+    if [[ "${ch}" == $'\177' || "${ch}" == $'\b' ]]; then
+      if [[ -n "${password}" ]]; then
+        password="${password%?}"
+      fi
+      redraw_password_line "${password}" "${visible}"
+      continue
+    fi
+    if [[ "${ch}" == $'\033' ]]; then
+      key=""
+      read_escape_password_key key
+      if [[ "${key}" == "f2" ]]; then
+        if [[ "${visible}" -eq 1 ]]; then
+          visible=0
+        else
+          visible=1
+        fi
+        redraw_password_line "${password}" "${visible}"
+        continue
+      fi
+      if [[ "${key}" == "esc" ]]; then
+        restore_password_tty
+        password_ui $'\n'
+        return 1
+      fi
+      continue
+    fi
+    if [[ "${ch}" == $'\t' ]]; then
+      continue
+    fi
+    password+="${ch}"
+    redraw_password_line "${password}" "${visible}"
+  done
 }
 
 ui_yesno() {
@@ -468,6 +671,7 @@ unregister_instance() {
 }
 
 cleanup() {
+  restore_password_tty
   unregister_instance
 }
 
@@ -647,7 +851,10 @@ Up/Down shows more networks."
       read_console choice
     fi
     case "${choice}" in
-      R|r) continue ;;
+      R|r)
+        ui_scanning
+        continue
+        ;;
       B|b) return 1 ;;
       X|x)
         SELECTED_EXIT=1
@@ -683,17 +890,20 @@ Up/Down shows more networks."
 
 ask_wifi_password() {
   local ssid="$1"
-  local show_password="$2"
   local prompt="Password for ${ssid}:"
-  if [[ "${show_password}" -eq 1 ]]; then
-    ui_input "${prompt}"
-  else
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 && "${MMEK_PASSWORD_KEYS:-0}" != 1 ]]; then
     ui_password "${prompt}"
+    return
   fi
+  if password_tty_ready; then
+    ui_password_keys "${prompt}"
+    return
+  fi
+  ui_password "${prompt}"
 }
 
 connect_wifi() {
-  local country ssid password security hidden confirm show_password password_display
+  local country ssid password security hidden confirm password_display
   while true; do
     country="$(ui_input "WLAN country code. Enter ? for examples." "${DEFAULT_COUNTRY}")" || {
       echo "Setup cancelled. Run sudo mmek-wifi-setup later if needed."
@@ -709,6 +919,7 @@ connect_wifi() {
       ui_msg "Country must be two letters, for example BZ."
       continue
     fi
+    ui_scanning
     apply_country "${country}"
     while true; do
       SELECTED_SSID=""
@@ -727,16 +938,10 @@ connect_wifi() {
       hidden="${SELECTED_HIDDEN}"
       while true; do
         password=""
-        show_password=0
         if [[ -n "${security}" && "${security}" != "--" ]]; then
-          if ui_yesno "Show the Wi-Fi password while typing?" N; then
-            show_password=1
-          fi
-          password="$(ask_wifi_password "${ssid}" "${show_password}")" || break
+          password="$(ask_wifi_password "${ssid}")" || break
         fi
-        if [[ "${show_password}" -eq 1 && -n "${password}" ]]; then
-          password_display="${password}"
-        elif [[ -n "${password}" ]]; then
+        if [[ -n "${password}" ]]; then
           password_display="********"
         else
           password_display="(none)"

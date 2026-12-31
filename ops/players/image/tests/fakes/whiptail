@@ -23,6 +23,7 @@ i=0
 while (( i < ${#args[@]} )); do
   case "${args[$i]}" in
     --msgbox) mode="msgbox" ;;
+    --infobox) mode="infobox" ;;
     --yesno) mode="yesno" ;;
     --inputbox)
       mode="inputbox"
@@ -41,9 +42,9 @@ while (( i < ${#args[@]} )); do
   i=$((i + 1))
 done
 
-# Message boxes are acknowledged automatically and must not consume answers
-# meant for the next input, menu, or yes/no dialog.
-if [[ "${mode}" == "msgbox" ]]; then
+# Message and info boxes are acknowledged automatically and must not consume
+# answers meant for the next input, menu, or yes/no dialog.
+if [[ "${mode}" == "msgbox" || "${mode}" == "infobox" ]]; then
   exit 0
 fi
 
