@@ -22,7 +22,7 @@ card, and writes `kiosk.conf` directly to it. Reflashing an existing Pi? Read
 - [ ] A microSD card reader. **Everything on the card will be erased.**
 - [ ] The kiosk's **location** and **unit number**, such as `lobby` and `01`. These
       become the hostname `kiosk-lobby-01`.
-- [ ] The **CMS key**, from the Xibo CMS settings page.
+- [ ] The **CMS key**, from the Xibo CMS settings page. This is not the kiosk `mmek` password.
 - [ ] A **Tailscale auth key** tagged only `tag:mmek-players`. See
       [`facility-tailscale.md`](facility-tailscale.md) section 1.
 - [ ] A CMS that is already running with Tailscale split DNS
@@ -82,7 +82,7 @@ Raspberry Pi Imager is not needed. The script writes and checks the card itself.
    | Unit number | Such as `01` |
    | Display group | **Enter** to use the location |
    | CMS URL | **Enter** for the facility CMS |
-   | CMS key | Paste it. Nothing appears on screen |
+   | CMS key from Xibo Settings | Paste the CMS key, not the kiosk `mmek` password. Nothing appears on screen. If this PC can reach the CMS, the script checks the key before writing the card |
    | Tailscale player key | Paste the `tskey-auth-...` key. Nothing appears on screen |
    | Set up failure alerts? | **Enter** for no, or `yes` to add the URL and token |
    | Disk | The name next to your card in the list, such as `/dev/sdb` |
@@ -174,7 +174,7 @@ bash ops/players/scripts/check-kiosk.sh --target <pi-ip> --expected-hostname kio
 Add `--identity-file <path>` if your SSH key is not in the default location. Use the
 Wi-Fi LAN IP address: the documented Tailscale policy does not allow SSH to players.
 
-All six lines should say `PASS`:
+All seven lines should say `PASS`:
 
 ```text
 PASS  Hostname: kiosk-lobby-01
@@ -183,6 +183,7 @@ PASS  Player (arexibo.service): active
 PASS  Display (mmek-kiosk-display.service): active
 PASS  Tailscale address: 100.x.x.x
 PASS  CMS name resolves over Tailscale: 100.x.x.x
+PASS  CMS server key accepted: ok
 ```
 
 Then:
@@ -271,7 +272,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
 | First boot or Tailscale fails | Finish Wi-Fi in `sudo mmek-wifi-setup`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `--config-only`. Details: `sudo cat /var/log/mmek/first-boot-kiosk.log` |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
-| Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
+| Display is missing from CMS | Usually a wrong CMS key, such as the kiosk password pasted at the CMS key prompt. Check with `check-kiosk.sh`. If **CMS server key accepted** fails, write the card again with `--config-only` only if the Pi has not booted; otherwise flash again with the CMS key from Xibo Settings |
 | Black screen | Unplug and replug HDMI if needed to restore the console, then run `sudo mmek-hdmi-status` and read `/var/log/mmek/hdmi-status.log`. Also check the HDMI cable and `sudo journalctl -u mmek-kiosk-display -u arexibo` |
 
 ## Related

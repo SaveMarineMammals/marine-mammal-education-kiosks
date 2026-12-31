@@ -42,7 +42,7 @@ When the script asks, reuse the kiosk identity:
 | Unit number | The same unit, such as `01` |
 | Display group | The same display group. **Enter** uses the location |
 | CMS URL | **Enter** for the facility CMS |
-| CMS key | Paste it. Nothing appears on screen |
+| CMS key from Xibo Settings | Paste the CMS key, not the kiosk `mmek` password. Nothing appears on screen |
 | Tailscale player key | Paste a current `tskey-auth-...` key. Nothing appears on screen |
 | Set up failure alerts? | The same choice as before |
 | Disk | The card you are flashing |

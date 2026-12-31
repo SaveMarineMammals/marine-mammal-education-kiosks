@@ -1,0 +1,39 @@
+name: Kiosk card scripts
+
+on:
+  pull_request:
+    paths:
+      - "ops/players/scripts/**"
+      - "ops/runbooks/install-player-linux.md"
+      - "ops/runbooks/install-player-windows.md"
+      - "ops/runbooks/reflash-kiosk.md"
+      - "ops/runbooks/replace-pi.md"
+      - ".github/workflows/kiosk-card-scripts.yml"
+
+concurrency:
+  group: kiosk-card-scripts-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Kiosk card scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Syntax-check shell scripts
+        run: |
+          bash -n ops/players/scripts/prepare-kiosk-card.sh
+          bash -n ops/players/scripts/check-kiosk.sh
+
+      - name: Run CMS key and Tailscale helper tests
+        run: |
+          python ops/players/scripts/test_verify_cms_key.py
+          python ops/players/scripts/test_tailscale_devices.py
