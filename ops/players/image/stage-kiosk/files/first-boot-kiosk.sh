@@ -1,5 +1,7 @@
 #!/bin/bash
 # Apply /boot/firmware/kiosk.conf once, then mark first-boot complete.
+# Operator prompts and Wi-Fi belong to mmek-wifi-setup. This service logs to
+# stdout/stderr, which systemd appends to /var/log/mmek/first-boot-kiosk.log.
 set -euo pipefail
 
 CONF="/boot/firmware/kiosk.conf"
@@ -11,12 +13,10 @@ fi
 MARKER_DIR="/var/lib/mmek"
 MARKER="${MARKER_DIR}/first-boot-complete"
 ENV_FILE="/etc/mmek/arexibo.env"
-CONSOLE_STATUS="/usr/local/sbin/mmek-kiosk-console-status"
+UI_DONE="/run/mmek/setup-ui-complete"
 
-console_status() {
-  if [[ -x "${CONSOLE_STATUS}" ]]; then
-    "${CONSOLE_STATUS}" "$1" || true
-  fi
+log() {
+  echo "first-boot-kiosk: $*"
 }
 
 if [[ -f "${MARKER}" ]]; then
@@ -24,18 +24,18 @@ if [[ -f "${MARKER}" ]]; then
 fi
 
 if [[ ! -f "${CONF}" ]]; then
-  echo "first-boot-kiosk: missing ${CONF}; skipping" >&2
+  log "missing ${CONF}; skipping"
   exit 0
 fi
 
 # Windows/WSL copies often leave CRLF; strip before parse.
-sed -i 's/\n$//' "${CONF}" || true
+sed -i 's/\r$//' "${CONF}" || true
 
 # shellcheck disable=SC1090
 set -a
 # Parse KEY=VALUE lines (ignore comments/blank)
 while IFS= read -r line || [[ -n "${line}" ]]; do
-  line="${line%$'\n'}"
+  line="${line%$'\r'}"
   [[ -z "${line}" || "${line}" =~ ^[[:space:]]*# ]] && continue
   if [[ "${line}" =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]]; then
     export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
@@ -60,42 +60,20 @@ else
   echo -e "127.0.1.1\t${HOSTNAME}" >> /etc/hosts
 fi
 
-# Facility players use Wi-Fi as the underlay. Raspberry Pi OS keeps dual-band
-# Wi-Fi rfkill-blocked until a WLAN country is set. Unblock here, then wait so
-# the operator can join the facility SSID on the console before Tailscale.
-if command -v raspi-config >/dev/null 2>&1; then
-  raspi-config nonint do_wifi_country BZ || true
-fi
-if command -v rfkill >/dev/null 2>&1; then
-  rfkill unblock wifi || true
-fi
-if command -v nmcli >/dev/null 2>&1; then
-  nmcli radio wifi on || true
-fi
-
-echo "first-boot-kiosk: waiting for a default network route."
-echo "first-boot-kiosk: if this kiosk has no Wi-Fi yet, sign in on the console and run:"
-echo "first-boot-kiosk:   sudo nmcli --ask device wifi connect '<facility-ssid>'"
-console_status wifi
-NET_READY=0
-for _ in $(seq 1 360); do
-  if ip -4 route show default 2>/dev/null | grep -q .; then
-    NET_READY=1
-    break
+log "waiting for a default network route from mmek-wifi-setup"
+NET_WAIT=0
+while ! ip -4 route show default 2>/dev/null | grep -q .; do
+  NET_WAIT=$((NET_WAIT + 1))
+  if (( NET_WAIT % 15 == 1 )); then
+    log "still waiting for a default route"
   fi
   sleep 2
 done
-if [[ "${NET_READY}" -ne 1 ]]; then
-  echo "first-boot-kiosk: no default route; connect Wi-Fi, then: sudo systemctl start first-boot-kiosk" >&2
-  console_status failed
-  exit 1
-fi
-console_status tailscale
+log "default route is present"
 
 # Join facility Tailscale before Arexibo (CMS_URL resolves via split DNS on the tailnet).
 if ! command -v tailscale >/dev/null 2>&1; then
-  echo "first-boot-kiosk: tailscale not installed in image" >&2
-  console_status failed
+  log "tailscale not installed in image"
   exit 1
 fi
 systemctl enable --now tailscaled
@@ -105,19 +83,18 @@ tailscale up \
   --auth-key="${TS_AUTHKEY}" \
   --accept-dns=true
 
-echo "first-boot-kiosk: waiting for Tailscale IP..."
+log "waiting for Tailscale IP..."
 TS_READY=0
 for _ in $(seq 1 60); do
   if TS_IP="$(tailscale ip -4 2>/dev/null)" && [[ -n "${TS_IP}" ]]; then
-    echo "first-boot-kiosk: Tailscale ipv4=${TS_IP}"
+    log "Tailscale ipv4=${TS_IP}"
     TS_READY=1
     break
   fi
   sleep 2
 done
 if [[ "${TS_READY}" -ne 1 ]]; then
-  echo "first-boot-kiosk: Tailscale did not come up in time; check auth key / ACL tags" >&2
-  console_status failed
+  log "Tailscale did not come up in time; check auth key / ACL tags"
   exit 1
 fi
 
@@ -175,10 +152,18 @@ DISPLAY_GROUP=${DISPLAY_GROUP:-}
 # ALERT_INGEST_TOKEN=removed-after-first-boot
 EOF
 
-console_status complete
+log "waiting for mmek-wifi-setup to release the console"
+UI_WAIT=0
+while [[ ! -f "${UI_DONE}" ]]; do
+  UI_WAIT=$((UI_WAIT + 1))
+  if (( UI_WAIT % 15 == 1 )); then
+    log "still waiting for setup UI to finish"
+  fi
+  sleep 2
+done
 
 # Display/Arexibo/health are ordered After= this unit. A blocking start deadlocks
 # until TimeoutStartSec. Queue the jobs and let systemd run them after we exit.
 systemctl start --no-block mmek-kiosk-display.service arexibo.service mmek-post-update-health.service || true
 
-echo "first-boot-kiosk: configured ${HOSTNAME}"
+log "configured ${HOSTNAME}"

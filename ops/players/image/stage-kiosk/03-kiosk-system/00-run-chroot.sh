@@ -20,6 +20,7 @@ fi
 chown -R kiosk:kiosk /home/kiosk
 
 install -d -m 0755 /var/lib/arexibo /var/lib/mmek
+install -d -m 0750 /var/log/mmek
 chown -R kiosk:kiosk /var/lib/arexibo
 
 # Prefer 1920x1080 for Glance & Match (panel may be native 4K / ultrawide).

@@ -7,7 +7,7 @@ Wi-Fi LAN IP address, because the policy below does not allow it over Tailscale.
 **Wi-Fi** is the player underlay (DHCP, internet, Tailscale direct/DERP) and a LAN
 break-glass path. The CMS host stays on Ethernet. Connect player Wi-Fi on first
 boot before Tailscale can join — see
-[`../networking/README.md`](../networking/README.md#player-wi-fi-on-first-boot).
+[`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
 
 Canonical CMS hostname stays
 `server.kiosks.local.belize.savemarinemammals.com` (Let's Encrypt via Caddy).
@@ -169,13 +169,15 @@ restricted nameserver.
    ```
 
 3. Copy `kiosk.conf` to the SD boot volume; power on with a USB keyboard.
-4. On the console, set WLAN country `BZ` and join the facility Wi-Fi
-   ([commands](../networking/README.md#player-wi-fi-on-first-boot)).
+4. On the console, sign in as `mmek` and complete automatic setup, including
+   facility Wi-Fi
+   ([steps](../networking/README.md#player-setup-on-first-boot)).
 5. First-boot sets the hostname, waits for a network route, runs
    `tailscale up --advertise-tags=tag:mmek-players`, waits for a live tailnet,
-   then queues Arexibo to start after first boot exits. `CMS_KEY` and `TS_AUTHKEY`
-   are stripped from bootfs afterward (same pattern as before). If first boot
-   stopped without Wi-Fi: `sudo systemctl start first-boot-kiosk`.
+   then starts Arexibo after the setup screen finishes. `CMS_KEY` and `TS_AUTHKEY`
+   are stripped from bootfs afterward (same pattern as before). If setup was
+   skipped: `sudo mmek-wifi-setup`. Service details are in
+   `/var/log/mmek/first-boot-kiosk.log`.
 
 Pi replace: [`replace-pi.md`](replace-pi.md) — generate a fresh config with a
 current `TS_AUTHKEY`; MagicDNS name matches `HOSTNAME`.

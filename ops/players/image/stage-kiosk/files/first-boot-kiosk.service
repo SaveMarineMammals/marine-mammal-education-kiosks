@@ -14,8 +14,10 @@ ConditionPathExists=/boot/firmware/kiosk.conf
 Type=oneshot
 ExecStart=/usr/local/sbin/first-boot-kiosk.sh
 RemainAfterExit=yes
-# Console Wi-Fi setup can take several minutes; default oneshot timeout is 90s.
-TimeoutStartSec=900
+# Setup can wait indefinitely for Wi-Fi and the console wizard.
+TimeoutStartSec=0
+StandardOutput=append:/var/log/mmek/first-boot-kiosk.log
+StandardError=append:/var/log/mmek/first-boot-kiosk.log
 
 [Install]
 WantedBy=multi-user.target

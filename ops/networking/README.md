@@ -37,50 +37,44 @@ Examples: `kiosk-lobby-01`, `kiosk-classroom-a-02`.
   `kiosks.local.belize.savemarinemammals.com` (ACME TXT + CMS A/AAAA); parent
   `savemarinemammals.com` already exists.
 
-## Player Wi-Fi on first boot
+## Player setup on first boot
 
 Raspberry Pi OS leaves dual-band Wi-Fi blocked by rfkill until a WLAN country is
-set. The golden image does not store the facility SSID or password. Configure the
-radio on the kiosk console during first boot, **before** Tailscale can join.
+set. The golden image does not store the facility SSID or password. The
+interactive setup script owns Wi-Fi and the console. The background
+`first-boot-kiosk` service logs to `/var/log/mmek/first-boot-kiosk.log`, waits
+for a network route, then joins Tailscale.
 
-Use a USB keyboard. The tty1 login banner says the kiosk is not online yet.
-Sign in as `mmek`; the shell then prints the Wi-Fi commands below. If the panel
-is already showing the player, press **Ctrl+Alt+F1**. The facility SSID and
-password come from the team password manager. Do not put them in Git,
-`kiosk.conf`, or command history.
+Use a USB keyboard. The tty1 login banner says to sign in as `mmek`. After
+login, answer:
 
-```bash
-# Belize regulatory domain; also clears the login banner
-sudo raspi-config nonint do_wifi_country BZ
-sudo rfkill unblock wifi
-sudo nmcli radio wifi on
-
-nmcli radio wifi
-rfkill list
-nmcli device wifi rescan
-nmcli device wifi list
-
-# --ask prompts for the Wi-Fi password
-sudo nmcli --ask device wifi connect '<facility-ssid>'
-
-nmcli device status
-ip -br addr show wlan0
-cat /sys/class/net/wlan0/address
+```text
+Would you like to begin the automatic setup? [Y/n]
 ```
 
-`wlan0` should show `connected` and a LAN address. Then, if first boot has not
-finished:
+Enter accepts **Y**. The script then asks for the `mmek` sudo password and walks
+through WLAN country (default `BZ`), a scan of nearby networks, the Wi-Fi
+password, and a confirmation screen. It then shows Tailscale and CMS progress
+and reminds you to **Authorise** the hostname in Xibo CMS **Displays**.
+
+If another session is already running setup, the script warns and asks whether
+to start anyways. Enter leaves the first session running. A reboot clears that
+lock.
+
+The facility SSID and password come from the team password manager. Do not put
+them in Git, `kiosk.conf`, or command history.
+
+To rerun setup on the same boot:
 
 ```bash
-sudo systemctl start first-boot-kiosk.service
-sudo journalctl -u first-boot-kiosk -b --no-pager
+sudo mmek-wifi-setup
 ```
 
-On images whose first-boot script already waits for a default route, connecting
-Wi-Fi is enough for that wait to continue. The login banner updates while first
-boot waits for Wi-Fi or Tailscale, and it clears after setup finishes. On earlier
-images, first boot fails until you connect Wi-Fi and start the unit again. Do not
-rely on journal messages remaining visible above the login prompt.
+If first boot fails, read the service log:
+
+```bash
+sudo cat /var/log/mmek/first-boot-kiosk.log
+```
 
 Install steps: [`../runbooks/install-player.md`](../runbooks/install-player.md).
 

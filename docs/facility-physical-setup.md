@@ -113,7 +113,7 @@ Route everything in the cavity behind the panel.
 | From | To | Notes |
 | --- | --- | --- |
 | Wall AC | Panel power inlet + Pi 27 W PSU | Prefer a duplex recessed behind the panel |
-| Facility Wi-Fi | Pi **wlan0** | Join on first boot with a USB keyboard ([commands](../ops/networking/README.md#player-wi-fi-on-first-boot)). Prefer a DHCP reservation by the **Wi-Fi** MAC. |
+| Facility Wi-Fi | Pi **wlan0** | Join on first boot with a USB keyboard ([setup steps](../ops/networking/README.md#player-setup-on-first-boot)). Prefer a DHCP reservation by the **Wi-Fi** MAC. |
 | Pi Micro-HDMI | Panel **HDMI** in | Lock panel input to this source |
 | Pi USB-A | Panel **Touch Port 1 or 2** (USB-B) | Wire at day-1 even if content is non-interactive |
 
@@ -129,8 +129,9 @@ Fleet Pis use the **golden image** and **Kiosk config** pipelines — see
 2. Generate config (Actions → **Kiosk config**, or
    `python3 ops/players/image/generate_kiosk_config.py …`).
 3. Copy `kiosk.conf` to `/boot/firmware/kiosk.conf` on the SD boot partition.
-4. Power on with a USB keyboard; set WLAN country `BZ` and join facility Wi-Fi
-   ([commands](../ops/networking/README.md#player-wi-fi-on-first-boot)).
+4. Power on with a USB keyboard; sign in as `mmek` and complete automatic setup,
+   including facility Wi-Fi
+   ([steps](../ops/networking/README.md#player-setup-on-first-boot)).
 5. First-boot applies hostname, Tailscale, and Arexibo CMS settings.
 6. Authorize the display in CMS into the location display group.
 

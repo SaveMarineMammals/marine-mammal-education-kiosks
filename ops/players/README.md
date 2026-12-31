@@ -247,12 +247,11 @@ udisksctl power-off -b /dev/sdX
 ### 6. Network, power on, authorize
 
 1. Insert the SD card, connect a USB keyboard, and power on.
-2. On the console, the login banner says the kiosk is not online. Sign in as
-   `mmek`, then set WLAN country `BZ` and join facility Wi-Fi
-   ([commands](../networking/README.md#player-wi-fi-on-first-boot)). If first boot
-   stopped without a network: `sudo systemctl start first-boot-kiosk`.
+2. On the console, sign in as `mmek` and accept automatic setup
+   ([steps](../networking/README.md#player-setup-on-first-boot)). If setup was
+   skipped: `sudo mmek-wifi-setup`.
 3. First-boot applies hostname, joins Tailscale (`tag:mmek-players`), writes
-   Arexibo env, and queues the player start.
+   Arexibo env, and starts the player after the setup screen finishes.
 4. Create a DHCP reservation for the Pi **Wi-Fi** MAC → hostname `kiosk-<location>-<nn>`.
 5. In CMS: authorize the display; assign a location/role **display group** (`lobby`,
    not exhibit names).
@@ -265,12 +264,12 @@ udisksctl power-off -b /dev/sdX
    **before** first power-on (next to `config.txt` on the FAT boot volume).
    Kiosk image text files under `image/stage-kiosk/` must stay LF. Do not flash an
    image that fails the CR scan in `prepare-kiosk-card.ps1` or `prepare-kiosk-card.sh`.
-2. First boot sets hostname `kiosk-<location>-<nn>`, waits for Wi-Fi, joins Tailscale,
+2. First boot sets hostname `kiosk-<location>-<nn>`, waits for setup Wi-Fi, joins Tailscale,
    writes Arexibo env, and queues `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
   reliable X11/KMS; **1.0.2+** for Arexibo 0.6.5 pin; **1.0.4+** for Tailscale in
   the golden image and a clean apt graph after Arexibo install; **1.0.5+** for
   off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the
-  30-minute `sudo` timeout).
+  30-minute `sudo` timeout; **1.0.7+** for the login setup script).
 3. Authorize the display in CMS; assign to a **display group** by location/role.
 4. Set display profile (resolution **1920×1080**, landscape, stats).
 5. Verify a known test layout plays offline after CMS cache (see runbook `offline-cache.md`).

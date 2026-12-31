@@ -186,10 +186,9 @@ def generate(
                 "## 4. Power on, connect Wi-Fi, and authorize",
                 "",
                 "1. Boot the kiosk with a USB keyboard. Sign in as `mmek`.",
-                "2. Set WLAN country `BZ`, unblock Wi-Fi, and join the facility SSID "
+                "2. Accept automatic setup and join facility Wi-Fi "
                 "(see `ops/runbooks/install-player.md`).",
-                "3. If first-boot stopped without a network route: "
-                "`sudo systemctl start first-boot-kiosk`.",
+                "3. If setup was skipped: `sudo mmek-wifi-setup`.",
                 "4. In Xibo CMS → Displays: authorize the new display.",
                 f"5. Assign display group **`{group}`** (location/role, not exhibit name).",
                 "6. Set display profile to **1920×1080** landscape.",
