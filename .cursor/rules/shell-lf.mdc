@@ -5,10 +5,11 @@ alwaysApply: true
 
 # Shell script line endings
 
-Follow the **Shell scripts (LF only)** standing rule in
+Follow the **Shell scripts and kiosk image text files (LF only)** standing rule in
 [`AGENTS.md`](../../AGENTS.md). [`.gitattributes`](../../.gitattributes) already
-sets `*.sh text eol=lf`.
+sets `*.sh text eol=lf` and `ops/players/image/stage-kiosk/** text eol=lf`.
 
-When creating or editing `*.sh` on Windows: write **LF** only. Before `scp` or
-commit, assert zero `\r` bytes in the file. CRLF shebangs fail on Linux as
-`env: 'bash\r': No such file or directory`.
+When creating or editing `*.sh` or stage-kiosk text files on Windows: write **LF**
+only. Before `scp` or commit, assert zero `\r` bytes in the file. CRLF shebangs fail
+on Linux as `env: 'bash\r': No such file or directory`. CRLF in kiosk image files
+breaks first boot.

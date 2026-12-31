@@ -7,7 +7,8 @@ Choose the runbook for the computer that has the **microSD card reader**:
 | **Windows 11** | [`install-player-windows.md`](install-player-windows.md) | [`prepare-kiosk-card.ps1`](../players/scripts/prepare-kiosk-card.ps1) | [`check-kiosk.ps1`](../players/scripts/check-kiosk.ps1) |
 | **Linux** | [`install-player-linux.md`](install-player-linux.md) | [`prepare-kiosk-card.sh`](../players/scripts/prepare-kiosk-card.sh) | [`check-kiosk.sh`](../players/scripts/check-kiosk.sh) |
 
-**Using WSL?** Follow the Windows runbook. WSL cannot see card readers.
+**Using WSL?** Follow the Windows runbook. WSL cannot see card readers. On Windows,
+the card script uses WSL only to scan the downloaded image for LF-only kiosk files.
 
 Both runbooks have the same steps in the same order, and both scripts ask the same
 questions. Option names match too: `-DryRun` on Windows is `--dry-run` on Linux.

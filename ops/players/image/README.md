@@ -84,10 +84,19 @@ then rewrites the 0.6.5 `.deb` Depends (`libqt6gui6t64` / `libqt6widgets6t64` â†
 non-t64 Trixie names) before `dpkg -i` so apt stays consistent for later stages
 (Tailscale, export-image). `apt-mark hold arexibo` keeps the pin from drifting.
 
+Kiosk image text files under `stage-kiosk/` must stay LF. Windows `core.autocrlf`
+must not rewrite `xinitrc`, `Xwrapper.config`, systemd units, or the other files
+copied into the golden image. `.gitattributes` sets those paths to `text eol=lf`.
+
 ## Download and flash
 
 Full Linux commands (Release vs soak artifact, `sha256sum`, `xzcat | dd`, boot
 partition `kiosk.conf`): [`ops/players/README.md`](../README.md).
+
+The card scripts scan the verified `.img.xz` before erase/flash and refuse an image
+whose rootfs copies of those kiosk files contain CR. Do not flash an image that
+fails that scan. Existing published images stay bad until a new image is built from
+the corrected sources.
 
 Scripted install from Windows 11 or Linux: [`install-player.md`](../../runbooks/install-player.md).
 Publish a permanent release: [`release-player-image.md`](../../runbooks/release-player-image.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare a kiosk microSD card on Linux: prompt, download, verify, flash, configure, eject.
+# Prepare a kiosk microSD card on Linux: prompt, download, verify, scan for LF-only kiosk files, flash, configure, eject.
 # Windows version: prepare-kiosk-card.ps1. Keep the prompts, order and options in step.
 # Runbook: ops/runbooks/install-player-linux.md
 set -euo pipefail
@@ -98,10 +98,12 @@ parse_args() {
 check_tools() {
   local tool missing=()
   local needed=(python3 lsblk findmnt mountpoint)
-  if ((!CONFIG_ONLY)); then needed+=(gh xz sha256sum); fi
+  if ((!CONFIG_ONLY)); then needed+=(gh xz sha256sum debugfs); fi
   if ((!DRY_RUN)); then needed+=(flock dd cmp awk); fi
   for tool in "${needed[@]}"; do
-    command -v "${tool}" >/dev/null || missing+=("${tool}")
+    command -v "${tool}" >/dev/null && continue
+    [[ "${tool}" == debugfs && -x /usr/sbin/debugfs ]] && continue
+    missing+=("${tool}")
   done
   if ((${#missing[@]})); then
     die "Missing tools: ${missing[*]}. See 'Install the tools' in ops/runbooks/install-player-linux.md."
@@ -278,6 +280,11 @@ get_image() {
   fi || die 'The image download failed. Check the network and run the script again.'
   verify_image "${dir}" ||
     die "The downloaded image does not match sha256sums.txt. Delete ${dir} and try again."
+}
+
+assert_image_lf() {
+  python3 "${REPO_ROOT}/ops/players/scripts/check_kiosk_image_lf.py" "${IMAGE}" ||
+    die 'The image has CRLF kiosk files, or the LF scan could not read it. Do not flash this image. Wait for a rebuild from LF sources.'
 }
 
 # --- Disk --------------------------------------------------------------------
@@ -542,6 +549,9 @@ main() {
     step 'Downloading and verifying the image'
     get_image
     echo "Verified ${IMAGE##*/}"
+
+    step 'Scanning the image for LF-only kiosk files'
+    assert_image_lf
 
     if ((DRY_RUN)); then
       step "Dry run complete. Nothing was written to ${DISK}."
