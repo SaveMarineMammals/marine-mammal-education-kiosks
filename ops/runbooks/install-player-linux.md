@@ -122,8 +122,9 @@ because they would be saved in the command history.
 
 1. Insert the card into the Pi with the power off.
 2. Connect HDMI to the panel, the USB touch cable, and a USB keyboard.
-3. Connect the power. Sign in at the kiosk as `mmek`. If the player is already on
-   the screen, press **Ctrl+Alt+F1** for a text sign-in.
+3. Connect the power. The login banner says the kiosk is not online yet. Sign in
+   at the kiosk as `mmek`; the shell prints the Wi-Fi commands. If the player is
+   already on the screen, press **Ctrl+Alt+F1** for a text sign-in.
 4. Configure Wi-Fi. Raspberry Pi OS blocks the radio until the WLAN country is set.
    Replace `<facility-ssid>` with the facility network name. `--ask` prompts for
    the password so it is not saved in the command history.
@@ -150,8 +151,9 @@ because they would be saved in the command history.
    sudo journalctl -u first-boot-kiosk -b --no-pager
    ```
 
-   First boot sets the hostname, joins Tailscale, starts the player, and removes
-   the keys from the card's boot partition.
+   First boot sets the hostname, joins Tailscale, queues the player start, and
+   removes the keys from the card's boot partition. The login banner clears when
+   setup finishes.
 6. In the facility router, **reserve the Wi-Fi IP address** for the `wlan0` MAC.
    Record the MAC address, IP address, hostname and location in the private
    inventory. Remove the USB keyboard.

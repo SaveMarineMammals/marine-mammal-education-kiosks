@@ -51,8 +51,11 @@ chains are trusted via Pi `ca-certificates`.
 - `first-boot-kiosk.service` waits for D-Bus, reads `/boot/firmware/kiosk.conf` (CRLF-safe),
   sets hostname, sets WLAN country `BZ`, waits for a network route so the operator
   can join facility Wi-Fi on the console, joins Tailscale, writes `/etc/mmek/arexibo.env`,
-  optional `/etc/mmek/alert.env` from `ALERT_*`, enables **and starts** display + player +
-  post-update health units, strips secrets from bootfs. Facility SSID and password are
+  optional `/etc/mmek/alert.env` from `ALERT_*`, enables display + player +
+  post-update health units, strips secrets from bootfs, then queues those units
+  with `systemctl start --no-block` so they start after first boot exits. The tty1
+  login banner and `/etc/profile.d/mmek-kiosk-setup.sh` tell the operator the
+  kiosk is offline until Wi-Fi is joined. Facility SSID and password are
   **not** stored in the image or in `kiosk.conf` — see
   [`../../networking/README.md`](../../networking/README.md#player-wi-fi-on-first-boot)
 - Unattended security upgrades with automatic reboot at **02:00** local

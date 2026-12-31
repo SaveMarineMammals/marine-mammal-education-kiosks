@@ -11,6 +11,13 @@ fi
 MARKER_DIR="/var/lib/mmek"
 MARKER="${MARKER_DIR}/first-boot-complete"
 ENV_FILE="/etc/mmek/arexibo.env"
+CONSOLE_STATUS="/usr/local/sbin/mmek-kiosk-console-status"
+
+console_status() {
+  if [[ -x "${CONSOLE_STATUS}" ]]; then
+    "${CONSOLE_STATUS}" "$1" || true
+  fi
+}
 
 if [[ -f "${MARKER}" ]]; then
   exit 0
@@ -69,6 +76,7 @@ fi
 echo "first-boot-kiosk: waiting for a default network route."
 echo "first-boot-kiosk: if this kiosk has no Wi-Fi yet, sign in on the console and run:"
 echo "first-boot-kiosk:   sudo nmcli --ask device wifi connect '<facility-ssid>'"
+console_status wifi
 NET_READY=0
 for _ in $(seq 1 360); do
   if ip -4 route show default 2>/dev/null | grep -q .; then
@@ -79,12 +87,15 @@ for _ in $(seq 1 360); do
 done
 if [[ "${NET_READY}" -ne 1 ]]; then
   echo "first-boot-kiosk: no default route; connect Wi-Fi, then: sudo systemctl start first-boot-kiosk" >&2
+  console_status failed
   exit 1
 fi
+console_status tailscale
 
 # Join facility Tailscale before Arexibo (CMS_URL resolves via split DNS on the tailnet).
 if ! command -v tailscale >/dev/null 2>&1; then
   echo "first-boot-kiosk: tailscale not installed in image" >&2
+  console_status failed
   exit 1
 fi
 systemctl enable --now tailscaled
@@ -106,6 +117,7 @@ for _ in $(seq 1 60); do
 done
 if [[ "${TS_READY}" -ne 1 ]]; then
   echo "first-boot-kiosk: Tailscale did not come up in time; check auth key / ACL tags" >&2
+  console_status failed
   exit 1
 fi
 
@@ -138,10 +150,6 @@ install -d -m 0755 /home/kiosk/.cache
 chown -R kiosk:kiosk /home/kiosk
 
 systemctl enable mmek-kiosk-display.service arexibo.service mmek-post-update-health.service || true
-# First boot already has a running multi-user target — start now, do not wait for reboot.
-systemctl start mmek-kiosk-display.service || true
-systemctl start arexibo.service || true
-systemctl start mmek-post-update-health.service || true
 
 install -d -m 0755 "${MARKER_DIR}"
 {
@@ -166,5 +174,11 @@ DISPLAY_GROUP=${DISPLAY_GROUP:-}
 # TS_AUTHKEY=removed-after-first-boot
 # ALERT_INGEST_TOKEN=removed-after-first-boot
 EOF
+
+console_status complete
+
+# Display/Arexibo/health are ordered After= this unit. A blocking start deadlocks
+# until TimeoutStartSec. Queue the jobs and let systemd run them after we exit.
+systemctl start --no-block mmek-kiosk-display.service arexibo.service mmek-post-update-health.service || true
 
 echo "first-boot-kiosk: configured ${HOSTNAME}"

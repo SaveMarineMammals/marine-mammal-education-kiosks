@@ -173,9 +173,9 @@ restricted nameserver.
    ([commands](../networking/README.md#player-wi-fi-on-first-boot)).
 5. First-boot sets the hostname, waits for a network route, runs
    `tailscale up --advertise-tags=tag:mmek-players`, waits for a live tailnet,
-   then starts Arexibo. `CMS_KEY` and `TS_AUTHKEY` are stripped from bootfs
-   afterward (same pattern as before). If first boot stopped without Wi-Fi:
-   `sudo systemctl start first-boot-kiosk`.
+   then queues Arexibo to start after first boot exits. `CMS_KEY` and `TS_AUTHKEY`
+   are stripped from bootfs afterward (same pattern as before). If first boot
+   stopped without Wi-Fi: `sudo systemctl start first-boot-kiosk`.
 
 Pi replace: [`replace-pi.md`](replace-pi.md) — generate a fresh config with a
 current `TS_AUTHKEY`; MagicDNS name matches `HOSTNAME`.

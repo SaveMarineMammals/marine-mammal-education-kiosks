@@ -13,8 +13,10 @@ install -d "${ROOTFS_DIR}/etc/systemd/system"
 install -d "${ROOTFS_DIR}/boot/firmware"
 install -d "${ROOTFS_DIR}/etc/X11"
 install -d "${ROOTFS_DIR}/etc/X11/xorg.conf.d"
+install -d "${ROOTFS_DIR}/etc/profile.d"
 
 install -m 0755 "${FILES_DIR}/first-boot-kiosk.sh" "${ROOTFS_DIR}/usr/local/sbin/first-boot-kiosk.sh"
+install -m 0755 "${FILES_DIR}/mmek-kiosk-console-status.sh" "${ROOTFS_DIR}/usr/local/sbin/mmek-kiosk-console-status"
 install -m 0755 "${FILES_DIR}/mmek-arexibo-start" "${ROOTFS_DIR}/usr/local/sbin/mmek-arexibo-start"
 install -m 0755 "${FILES_DIR}/mmek-select-kms-card.sh" "${ROOTFS_DIR}/usr/local/sbin/mmek-select-kms-card.sh"
 install -m 0755 "${FILES_DIR}/mmek-admin-alert.sh" "${ROOTFS_DIR}/usr/local/sbin/mmek-admin-alert"
@@ -28,6 +30,8 @@ install -m 0644 "${FILES_DIR}/kiosk.conf.example" "${ROOTFS_DIR}/etc/mmek/kiosk.
 install -m 0644 "${FILES_DIR}/Xwrapper.config" "${ROOTFS_DIR}/etc/X11/Xwrapper.config"
 install -m 0644 "${FILES_DIR}/99-mmek-fbdev-ignore.conf" "${ROOTFS_DIR}/etc/X11/xorg.conf.d/99-mmek-fbdev-ignore.conf"
 install -m 0755 "${FILES_DIR}/xinitrc" "${ROOTFS_DIR}/etc/mmek/xinitrc"
+install -m 0644 "${FILES_DIR}/mmek-kiosk.issue" "${ROOTFS_DIR}/etc/issue"
+install -m 0644 "${FILES_DIR}/mmek-kiosk-setup.sh" "${ROOTFS_DIR}/etc/profile.d/mmek-kiosk-setup.sh"
 
 if [[ -f "${VERSION_FILE}" ]]; then
   install -m 0644 "${VERSION_FILE}" "${ROOTFS_DIR}/etc/mmek/image-recipe-version"

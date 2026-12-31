@@ -4,6 +4,9 @@ Description=MMEK first-boot kiosk configuration
 After=local-fs.target dbus.socket systemd-hostnamed.service NetworkManager.service
 Wants=dbus.socket NetworkManager.service
 Before=mmek-kiosk-display.service arexibo.service
+# Display and Arexibo wait for this unit (After=first-boot-kiosk.service).
+# Do not blocking-start those units from first-boot-kiosk.sh; that deadlocks
+# until TimeoutStartSec. Queue them with systemctl start --no-block instead.
 ConditionPathExists=!/var/lib/mmek/first-boot-complete
 ConditionPathExists=/boot/firmware/kiosk.conf
 
