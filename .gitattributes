@@ -7,6 +7,10 @@
 *.sh text eol=lf
 ops/qa/entrypoint.sh text eol=lf
 
+# Kiosk image text files must stay LF. Windows autocrlf would otherwise bake CR
+# into Xwrapper, xinitrc, and systemd units copied into the golden image.
+ops/players/image/stage-kiosk/** text eol=lf
+
 # Terraform — LF for cross-platform applies
 *.tf text eol=lf
 *.tfvars text eol=lf

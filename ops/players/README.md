@@ -260,8 +260,11 @@ udisksctl power-off -b /dev/sdX
 
 ## Bootstrap outline (golden image)
 
-1. Download + verify approved `mmek-kiosk-*` image; flash SD; place `kiosk.conf`
+1. Download + verify approved `mmek-kiosk-*` image; refuse to flash it if the rootfs
+   kiosk text files contain CR; flash SD; place `kiosk.conf`
    **before** first power-on (next to `config.txt` on the FAT boot volume).
+   Kiosk image text files under `image/stage-kiosk/` must stay LF. Do not flash an
+   image that fails the CR scan in `prepare-kiosk-card.ps1` or `prepare-kiosk-card.sh`.
 2. First boot sets hostname `kiosk-<location>-<nn>`, waits for Wi-Fi, joins Tailscale,
    writes Arexibo env, and queues `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
   reliable X11/KMS; **1.0.2+** for Arexibo 0.6.5 pin; **1.0.4+** for Tailscale in
@@ -287,6 +290,7 @@ udisksctl power-off -b /dev/sdX
 ## Checklist (new Pi)
 
 - [ ] Approved Release (or approved soak) image downloaded and `sha256sum -c` OK
+- [ ] Image LF scan passed; do not flash an image whose kiosk text files contain CR
 - [ ] SD flashed; `kiosk.conf` on boot partition as `kiosk.conf`
 - [ ] WLAN country set and facility Wi-Fi connected
 - [ ] Hostname + Wi-Fi DHCP reservation set

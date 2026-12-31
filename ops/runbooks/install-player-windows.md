@@ -1,7 +1,8 @@
 # Runbook: install the player on a new Raspberry Pi from Windows 11
 
 Flash a microSD card on a Windows 11 PC, start the Pi, and confirm it is playing.
-Everything runs in PowerShell; WSL is not needed. On Linux, use
+Flashing stays in PowerShell. WSL is used only to scan the downloaded image for
+LF-only kiosk files; it is still unused for the card reader. On Linux, use
 [`install-player-linux.md`](install-player-linux.md) instead.
 
 One script asks for the settings and keys, downloads and checks the image, flashes the
@@ -42,6 +43,15 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
    winget install --id GitHub.cli --exact
    winget install --id Python.Python.3.12 --exact
    winget install --id Git.Git --exact
+   winget install --id Microsoft.WSL --exact
+   ```
+
+   Then install Ubuntu if it is not already present (`wsl --install -d Ubuntu`) and
+   make sure that distro has Python 3.10+ and `e2fsprogs`:
+
+   ```powershell
+   wsl -e sudo apt update
+   wsl -e sudo apt install -y python3 e2fsprogs
    ```
 
 3. **Close Terminal and open it again** so it can find the new tools.
@@ -83,8 +93,10 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 
 6. **Check the summary**, especially the disk size and drive letter. Then type the
    phrase it asks for, such as `ERASE 1`. Any other answer stops without writing.
-7. Leave the card in place while the script works. There are no more questions. If
-   Windows offers to format a disk during this step, click **Cancel**.
+7. Leave the card in place while the script works. There are no more questions. After
+   the download is verified, the script uses WSL to scan the image for LF-only kiosk
+   files and refuses to flash if any of those files still contain CR. If Windows
+   offers to format a disk during this step, click **Cancel**.
 8. Wait for these lines:
 
    ```text
@@ -104,7 +116,7 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 
 | Option | Effect |
 | --- | --- |
-| `-DryRun` | Asks, downloads and checks, but writes nothing to the card. Does not need admin |
+| `-DryRun` | Asks, downloads, checks the hash and scans for LF-only kiosk files, but writes nothing to the card. Does not need admin |
 | `-ConfigOnly` | Rewrites only `kiosk.conf` on a flashed card that has **not** been booted |
 | `-SoakRunId <id>` | Uses a test build. Find IDs with `gh run list --workflow=player-image.yml` |
 | `-ReleaseTag <tag>` | Uses a specific release |
@@ -231,6 +243,8 @@ generated folder and zip from the PC, because they contain the keys.
 | Problem | What to do |
 | --- | --- |
 | `Administrator rights are required` | Open **Terminal (Admin)** and run it again |
+| `WSL was not found` or the LF scan cannot run | Install WSL with Ubuntu, Python 3, and `e2fsprogs` as in [section 2](#2-install-the-tools-once-per-pc). The card reader stays on Windows |
+| CRLF kiosk files | Do not flash that image. Wait for a rebuild from LF sources, then download again |
 | Card is not listed | Reinsert it or try another reader. Cards under 8 GB and USB hard drives are never listed |
 | Pasting a key does nothing, or it is rejected | Right-click to paste instead of Ctrl+V |
 | Imager fails or access is denied | Check the card's lock switch and close File Explorer windows showing the card. Check **Windows Security > Ransomware protection > Controlled folder access**. Try again |

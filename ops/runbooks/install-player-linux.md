@@ -39,13 +39,13 @@ card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
 
    ```bash
    # Ubuntu 22.04+ or Debian 12+
-   sudo apt update && sudo apt install -y gh git python3 xz-utils eject openssh-client
+   sudo apt update && sudo apt install -y gh git python3 xz-utils e2fsprogs eject openssh-client
 
    # Fedora
-   sudo dnf install -y gh git python3 xz eject openssh-clients
+   sudo dnf install -y gh git python3 xz e2fsprogs eject openssh-clients
    ```
 
-   On other systems, install GitHub CLI, Git, Python 3.10 or newer, and `xz`.
+   On other systems, install GitHub CLI, Git, Python 3.10 or newer, `xz`, and `debugfs` from `e2fsprogs`.
 
 3. Sign in to GitHub and get the repository:
 
@@ -88,7 +88,9 @@ Raspberry Pi Imager is not needed. The script writes and checks the card itself.
 
 6. **Check the summary**, especially the disk size and name. Then type the phrase it
    asks for, such as `ERASE /dev/sdb`. Any other answer stops without writing.
-7. Leave the card in place while the script works. There are no more questions.
+7. Leave the card in place while the script works. There are no more questions. After
+   the download is verified, the script scans the image for LF-only kiosk files and
+   refuses to flash if any of those files still contain CR.
 8. Wait for these lines:
 
    ```text
@@ -109,7 +111,7 @@ Raspberry Pi Imager is not needed. The script writes and checks the card itself.
 
 | Option | Effect |
 | --- | --- |
-| `--dry-run` | Asks, downloads and checks, but writes nothing to the card. Does not need sudo |
+| `--dry-run` | Asks, downloads, checks the hash and scans for LF-only kiosk files, but writes nothing to the card. Does not need sudo |
 | `--config-only` | Rewrites only `kiosk.conf` on a flashed card that has **not** been booted |
 | `--soak-run-id <id>` | Uses a test build. Find IDs with `gh run list --workflow=player-image.yml` |
 | `--release-tag <tag>` | Uses a specific release |
@@ -248,6 +250,7 @@ the PC, because they contain the keys.
 | --- | --- |
 | `without sudo` | Run the script as your normal user |
 | `Missing tools` | Repeat [section 2](#2-install-the-tools-once-per-pc) |
+| CRLF kiosk files | Do not flash that image. Wait for a rebuild from LF sources, then download again |
 | Card is not listed | Reinsert it or try another reader. Cards under 8 GB, USB hard drives, and disks mounted outside `/media`, `/run/media` or `/mnt` are never listed |
 | `The card is in use` | Close file manager windows and terminals using the card, then try again |
 | Writing or verifying fails | Check the card's lock switch. Try again once, then use a different card. Do not use a card that failed |

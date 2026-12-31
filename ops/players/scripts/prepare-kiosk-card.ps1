@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Prepare a kiosk microSD card on Windows 11: prompt, download, verify, flash, configure, eject.
+  Prepare a kiosk microSD card on Windows 11: prompt, download, verify, scan for LF-only kiosk files, flash, configure, eject.
 
 .DESCRIPTION
   Run from Terminal (Admin) with no parameters and answer the prompts:
@@ -74,6 +74,39 @@ function Assert-GitHubCli {
     }
     & gh auth status | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI is not signed in. Run: gh auth login' }
+}
+
+function ConvertTo-WslPath([string]$Path) {
+    $full = [IO.Path]::GetFullPath($Path)
+    $out = & wsl -e wslpath -a $full
+    if ($LASTEXITCODE -ne 0 -or -not "$out".Trim()) {
+        throw "WSL could not read $full. Install Ubuntu in WSL, then run the script again."
+    }
+    return "$out".Trim()
+}
+
+function Assert-WslImageScan {
+    if (-not (Get-Command wsl -ErrorAction SilentlyContinue)) {
+        throw 'WSL was not found. Install WSL with Ubuntu so the script can scan the downloaded image for LF-only kiosk files. The card reader stays on Windows.'
+    }
+    & wsl -e python3 -c 'import lzma, sys; sys.exit(sys.version_info < (3, 10))' | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'WSL is installed but Python 3.10 or newer is not available there. Install Ubuntu in WSL, then run: wsl -e sudo apt install -y python3 e2fsprogs'
+    }
+    & wsl -e bash -lc 'command -v debugfs >/dev/null || test -x /usr/sbin/debugfs' | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'WSL is missing debugfs. Run: wsl -e sudo apt install -y e2fsprogs'
+    }
+}
+
+function Assert-ImageLf([string]$Image) {
+    $scanner = Join-Path $PSScriptRoot 'check_kiosk_image_lf.py'
+    $wslScanner = ConvertTo-WslPath $scanner
+    $wslImage = ConvertTo-WslPath $Image
+    & wsl -e python3 $wslScanner $wslImage
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The image has CRLF kiosk files, or the LF scan could not read it. Do not flash this image. Wait for a rebuild from LF sources.'
+    }
 }
 
 # --- Prompts ---------------------------------------------------------------
@@ -374,6 +407,7 @@ try {
     if (-not $ConfigOnly) {
         $imager = Find-Imager
         Assert-GitHubCli
+        Assert-WslImageScan
     }
     Write-Host 'OK'
 
@@ -419,6 +453,9 @@ try {
         Write-Step 'Downloading and verifying the image'
         $image = Get-Image $choice
         Write-Host "Verified $(Split-Path -Leaf $image)"
+
+        Write-Step 'Scanning the image for LF-only kiosk files'
+        Assert-ImageLf $image
 
         if ($DryRun) {
             Write-Step "Dry run complete. Nothing was written to disk $($disk.Number)."
