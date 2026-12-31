@@ -61,7 +61,10 @@ chains are trusted via Pi `ca-certificates`.
   [`../../networking/README.md`](../../networking/README.md#player-setup-on-first-boot)
 - Unattended security upgrades with automatic reboot at **02:00** local
   (`America/Belize`); Arexibo remains apt-held
-- HDMI / `xrandr` forced toward **1920×1080** (Glance & Match canvas)
+- HDMI locked to **1920×1080@60** for Glance & Match: firmware `hdmi_*` for the
+  early console, plus KMS `video=HDMI-A-1:1920x1080@60D` and
+  `video=HDMI-A-2:1920x1080@60D` on `cmdline.txt` (recipe **1.0.8+**).
+  `sudo mmek-hdmi-status` prints connector, mode, and EDID details
 - SSH as `mmek`, **key only** when the `KIOSK_SSH_PUBKEY` secret is set (required for
   releases). How to connect: [Signing in to a kiosk](../README.md#signing-in-to-a-kiosk)
 - `sudo` needs the `mmek` password, and asks again after **30 minutes** without use
@@ -69,7 +72,9 @@ chains are trusted via Pi `ca-certificates`.
 - Login setup script `mmek-wifi-setup` owns Wi-Fi and the console; first boot
   logs only to `/var/log/mmek/first-boot-kiosk.log` (recipe **1.0.7+**). Setup
   uses a larger console font, keyboard confirm/back, a first-pass Wi-Fi scan
-  with a hidden-SSID choice, and a cleared password retry.
+  with a hidden-SSID choice, and a cleared password retry. Enter accepts the
+  default WLAN country `BZ` (recipe **1.0.8+**). Mocked setup tests:
+  `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).

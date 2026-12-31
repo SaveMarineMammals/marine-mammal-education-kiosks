@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+STATE="${MMEK_FAKE_STATE:?MMEK_FAKE_STATE is required}"
+MARKER="${MMEK_MARKER:-${STATE}/first-boot-complete}"
+printf 'systemctl %s\n' "$*" >> "${STATE}/systemctl.log"
+
+if [[ "${1:-}" == "show" ]]; then
+  if [[ -f "${MARKER}" ]]; then
+    echo "active"
+  else
+    echo "inactive"
+  fi
+  exit 0
+fi
+
+if [[ "${1:-}" == "start" ]]; then
+  printf 'hostname=kiosk-test-01\n' > "${MARKER}"
+  exit 0
+fi
+
+if [[ "${1:-}" == "is-active" ]]; then
+  exit 0
+fi
+
+exit 0

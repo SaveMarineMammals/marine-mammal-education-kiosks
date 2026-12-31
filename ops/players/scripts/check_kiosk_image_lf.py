@@ -25,6 +25,7 @@ REQUIRED_PATHS = (
     "/etc/systemd/system/first-boot-kiosk.service",
     "/etc/systemd/system/mmek-kiosk-display.service",
     "/etc/systemd/system/arexibo.service",
+    "/etc/systemd/system/mmek-hdmi-status.service",
     "/etc/mmek/kiosk.conf.example",
 )
 OPTIONAL_PATHS = (
@@ -35,7 +36,9 @@ OPTIONAL_PATHS = (
     "/usr/local/sbin/mmek-select-kms-card.sh",
     "/usr/local/sbin/mmek-admin-alert",
     "/usr/local/sbin/mmek-post-update-health",
+    "/usr/local/sbin/mmek-hdmi-status",
     "/etc/systemd/system/mmek-post-update-health.service",
+    "/etc/systemd/system/mmek-hdmi-status.service",
     "/etc/systemd/system/mmek-admin-alert@.service",
     "/etc/issue",
     "/etc/profile.d/mmek-kiosk-setup.sh",

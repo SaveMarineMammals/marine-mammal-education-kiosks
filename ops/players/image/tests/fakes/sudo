@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+echo "fake sudo should not run when id reports root" >&2
+exit 1

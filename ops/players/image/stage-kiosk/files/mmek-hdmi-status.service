@@ -1,0 +1,11 @@
+[Unit]
+Description=MMEK HDMI status snapshot
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mmek-hdmi-status --log-only
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

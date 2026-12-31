@@ -1,0 +1,426 @@
+#!/bin/bash
+# Mocked tests for the kiosk first-boot setup script.
+# Run from the repo root:
+#   bash ops/players/image/tests/test_mmek_wifi_setup.sh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+SCRIPT="${ROOT}/ops/players/image/stage-kiosk/files/mmek-wifi-setup.sh"
+FAKES="${ROOT}/ops/players/image/tests/fakes"
+PASS=0
+FAIL=0
+
+chmod +x "${FAKES}/"* "${SCRIPT}" 2>/dev/null || true
+
+fail() {
+  echo "FAIL: $*" >&2
+  FAIL=$((FAIL + 1))
+}
+
+pass() {
+  echo "PASS: $*"
+  PASS=$((PASS + 1))
+}
+
+assert_eq() {
+  local got="$1" want="$2" label="$3"
+  if [[ "${got}" == "${want}" ]]; then
+    pass "${label}"
+  else
+    fail "${label}: got '${got}' want '${want}'"
+  fi
+}
+
+assert_contains() {
+  local haystack="$1" needle="$2" label="$3"
+  if [[ "${haystack}" == *"${needle}"* ]]; then
+    pass "${label}"
+  else
+    fail "${label}: missing '${needle}'"
+    printf '%s\n' "${haystack}" >&2
+  fi
+}
+
+assert_file() {
+  local path="$1" label="$2"
+  if [[ -f "${path}" ]]; then
+    pass "${label}"
+  else
+    fail "${label}: missing ${path}"
+  fi
+}
+
+new_sandbox() {
+  SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/mmek-setup-test.XXXXXX")"
+  export MMEK_FAKE_STATE="${SANDBOX}/state"
+  export MMEK_RUN_DIR="${SANDBOX}/run"
+  export MMEK_MARKER="${SANDBOX}/first-boot-complete"
+  export MMEK_ENV_FILE="${SANDBOX}/arexibo.env"
+  export MMEK_FIRST_BOOT_LOG="${SANDBOX}/first-boot.log"
+  export MMEK_KIOSK_CONF="${SANDBOX}/kiosk.conf"
+  export MMEK_ISSUE_FILE="${SANDBOX}/issue"
+  export MMEK_WLAN_MAC_FILE="${SANDBOX}/wlan0-mac"
+  export MMEK_SETUP_TEST=1
+  export MMEK_SETUP_FAST=1
+  export MMEK_FAKE_WIFI_PASSWORD=secret
+  mkdir -p "${MMEK_FAKE_STATE}" "${MMEK_RUN_DIR}"
+  printf 'CMS_URL=https://cms.test\n' > "${MMEK_ENV_FILE}"
+  printf 'CMS_URL=https://cms.test\nDISPLAY_GROUP=lobby\n' > "${MMEK_KIOSK_CONF}"
+  printf 'aa:bb:cc:dd:ee:ff\n' > "${MMEK_WLAN_MAC_FILE}"
+  printf 'FacilityWiFi:80:WPA2\n' > "${MMEK_FAKE_STATE}/scan.txt"
+  : > "${MMEK_FAKE_STATE}/whiptail.queue"
+  PATH="${FAKES}:${PATH}"
+  export PATH
+}
+
+cleanup_sandbox() {
+  if [[ -n "${SANDBOX:-}" && -d "${SANDBOX}" ]]; then
+    rm -rf "${SANDBOX}"
+  fi
+}
+
+queue() {
+  printf '%s\n' "$@" > "${MMEK_FAKE_STATE}/whiptail.queue"
+}
+
+run_setup() {
+  local mode="$1"
+  shift
+  local out="${SANDBOX}/stdout"
+  local err="${SANDBOX}/stderr"
+  set +e
+  if [[ "${mode}" == "whiptail" ]]; then
+    MMEK_SETUP_FORCE_WHIPTAIL=1 timeout 15 bash "${SCRIPT}" --accepted "$@" >"${out}" 2>"${err}"
+  else
+    MMEK_SETUP_FORCE_WHIPTAIL=0 timeout 15 bash "${SCRIPT}" --accepted "$@" >"${out}" 2>"${err}"
+  fi
+  SETUP_RC=$?
+  set -e
+  SETUP_OUT="$(cat "${out}")"
+  SETUP_ERR="$(cat "${err}")"
+}
+
+# --- unit: captured default country survives prepare_console -----------------
+
+test_captured_default_country() {
+  new_sandbox
+  export MMEK_SETUP_FORCE_WHIPTAIL=1
+  queue DEFAULT
+  # shellcheck disable=SC1090
+  source "${SCRIPT}"
+  USE_WHIPTAIL=1
+  prepare_console
+  local country=""
+  country="$(ui_input "WLAN country code. Enter ? for examples." "BZ")"
+  assert_eq "${country}" "BZ" "captured ui_input default BZ is returned"
+  cleanup_sandbox
+}
+
+test_captured_password() {
+  new_sandbox
+  queue secret
+  # shellcheck disable=SC1090
+  source "${SCRIPT}"
+  USE_WHIPTAIL=1
+  prepare_console
+  local password=""
+  password="$(ui_password "Password for FacilityWiFi:")"
+  assert_eq "${password}" "secret" "captured ui_password value is returned"
+  cleanup_sandbox
+}
+
+# --- happy paths -------------------------------------------------------------
+
+happy_whiptail_queue() {
+  queue DEFAULT 1 NO secret YES
+}
+
+test_happy_whiptail_default_country() {
+  new_sandbox
+  happy_whiptail_queue
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "whiptail happy path exits 0"
+  assert_file "${MMEK_FAKE_STATE}/wifi-connected" "whiptail happy path connects Wi-Fi"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log")" "BZ" "default country BZ is applied"
+  assert_contains "${SETUP_OUT}" "Network setup looks good." "progress completes"
+  assert_file "${MMEK_RUN_DIR}/setup-ui-complete" "setup UI releases the console"
+  cleanup_sandbox
+}
+
+test_happy_line_default_country() {
+  new_sandbox
+  # country empty=default, SSID 1, hide password n, password, confirm empty=Y, then msg Enters
+  printf '\n1\nn\nsecret\n\n\n\n\n' | {
+    MMEK_SETUP_FORCE_WHIPTAIL=0 timeout 15 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+    echo $? > "${SANDBOX}/rc"
+  }
+  assert_eq "$(cat "${SANDBOX}/rc")" "0" "line-prompt happy path exits 0"
+  assert_file "${MMEK_FAKE_STATE}/wifi-connected" "line-prompt happy path connects Wi-Fi"
+  if [[ ! -f "${MMEK_FAKE_STATE}/wifi-connected" ]]; then
+    echo "line-prompt stdout:" >&2
+    cat "${SANDBOX}/stdout" >&2 || true
+    echo "line-prompt stderr:" >&2
+    cat "${SANDBOX}/stderr" >&2 || true
+  fi
+  cleanup_sandbox
+}
+
+test_lowercase_country() {
+  new_sandbox
+  queue bz 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "lowercase bz is accepted"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log")" "BZ" "lowercase bz is uppercased"
+  cleanup_sandbox
+}
+
+test_question_mark_examples() {
+  new_sandbox
+  queue '?' DEFAULT 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "question mark then BZ succeeds"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "two-letter ISO country code" "question mark shows examples"
+  cleanup_sandbox
+}
+
+test_open_network() {
+  new_sandbox
+  printf 'OpenNet:70:--\n' > "${MMEK_FAKE_STATE}/scan.txt"
+  queue DEFAULT 1 YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "open network happy path exits 0"
+  assert_eq "$(cat "${MMEK_FAKE_STATE}/last-password")" "" "open network sends no password"
+  cleanup_sandbox
+}
+
+test_hidden_ssid() {
+  new_sandbox
+  queue DEFAULT H HiddenNet NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "hidden SSID path exits 0"
+  assert_eq "$(cat "${MMEK_FAKE_STATE}/last-ssid")" "HiddenNet" "hidden SSID is used"
+  cleanup_sandbox
+}
+
+test_show_password() {
+  new_sandbox
+  queue DEFAULT 1 YES secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "show-password path exits 0"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "--inputbox" "shown password uses inputbox"
+  cleanup_sandbox
+}
+
+test_wifi_already_connected() {
+  new_sandbox
+  printf 'yes\n' > "${MMEK_FAKE_STATE}/wifi-connected"
+  printf 'yes\n' > "${MMEK_FAKE_STATE}/default-route"
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "already-connected path exits 0"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "already connected" "already-connected skips country prompt"
+  if grep -q 'do_wifi_country' "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null; then
+    fail "already-connected should not set country"
+  else
+    pass "already-connected skips country apply"
+  fi
+  cleanup_sandbox
+}
+
+# --- negative paths ----------------------------------------------------------
+
+test_invalid_countries_retry() {
+  new_sandbox
+  queue B BELIZE 12 '' BZ 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "invalid countries retry then succeed"
+  local hits
+  hits="$(grep -c 'Country must be two letters' "${MMEK_FAKE_STATE}/whiptail.log" || true)"
+  if (( hits >= 4 )); then
+    pass "invalid country shows two-letter error"
+  else
+    fail "expected repeated two-letter errors, got ${hits}"
+  fi
+  cleanup_sandbox
+}
+
+test_cancel_country() {
+  new_sandbox
+  queue CANCEL
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "1" "cancel country exits 1"
+  assert_contains "${SETUP_OUT}${SETUP_ERR}" "Setup cancelled" "cancel country prints cancelled"
+  cleanup_sandbox
+}
+
+test_empty_scan_menu_and_exit() {
+  new_sandbox
+  : > "${MMEK_FAKE_STATE}/scan.txt"
+  queue DEFAULT X
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "exit from empty scan exits 0"
+  assert_contains "${SETUP_OUT}" "Setup stopped" "exit setup is reported"
+  local log
+  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log")"
+  assert_contains "${log}" "Enter a hidden network" "empty scan still offers hidden network"
+  assert_contains "${log}" "Rescan" "empty scan still offers Rescan"
+  assert_contains "${log}" "Exit setup" "empty scan still offers Exit"
+  cleanup_sandbox
+}
+
+test_back_from_network() {
+  new_sandbox
+  queue DEFAULT CANCEL DEFAULT 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "back from network returns to country and succeeds"
+  cleanup_sandbox
+}
+
+test_wrong_password_retry() {
+  new_sandbox
+  queue DEFAULT 1 NO wrong YES NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "wrong password retry succeeds"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "Could not join" "wrong password shows retry message"
+  assert_eq "$(cat "${MMEK_FAKE_STATE}/last-password")" "secret" "retry uses the new password"
+  cleanup_sandbox
+}
+
+test_decline_confirm() {
+  new_sandbox
+  queue DEFAULT 1 NO secret NO NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "decline confirm then retry succeeds"
+  cleanup_sandbox
+}
+
+test_join_without_route() {
+  new_sandbox
+  export MMEK_FAKE_NO_ROUTE=1
+  queue DEFAULT 1 NO secret YES NO secret YES
+  run_setup whiptail
+  unset MMEK_FAKE_NO_ROUTE
+  assert_eq "${SETUP_RC}" "0" "missing default route retries then succeeds"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "no default route" "missing route shows error"
+  cleanup_sandbox
+}
+
+test_skip_setup() {
+  new_sandbox
+  set +e
+  printf 'n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  local rc=$?
+  set -e
+  assert_eq "${rc}" "0" "skip setup exits 0"
+  assert_contains "$(cat "${SANDBOX}/stdout")" "Setup skipped" "skip setup is reported"
+  cleanup_sandbox
+}
+
+test_already_running_decline() {
+  new_sandbox
+  mkdir -p "${MMEK_RUN_DIR}/setup-instances"
+  sleep 30 &
+  local holder=$!
+  printf '%s\n' "${holder}" > "${MMEK_RUN_DIR}/setup-instances/${holder}"
+  set +e
+  printf 'n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  local rc=$?
+  set -e
+  kill "${holder}" 2>/dev/null || true
+  wait "${holder}" 2>/dev/null || true
+  assert_eq "${rc}" "0" "decline second setup exits 0"
+  assert_contains "$(cat "${SANDBOX}/stdout")" "Leaving the other setup session running." "second setup can leave the first running"
+  cleanup_sandbox
+}
+
+test_noninteractive_no_console() {
+  new_sandbox
+  set +e
+  # Drop the controlling terminal so /dev/tty is unavailable, matching a
+  # noninteractive launch. timeout keeps a live console from hanging the suite.
+  if command -v setsid >/dev/null 2>&1; then
+    timeout 5 setsid bash "${SCRIPT}" --accepted </dev/null >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  else
+    timeout 5 bash "${SCRIPT}" --accepted </dev/null >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  fi
+  local rc=$?
+  set -e
+  if [[ "${rc}" -eq 124 ]]; then
+    fail "noninteractive invocation hung"
+  else
+    assert_eq "${rc}" "1" "noninteractive invocation exits 1"
+    assert_contains "$(cat "${SANDBOX}/stderr")" "interactive console" "noninteractive invocation explains the console requirement"
+  fi
+  cleanup_sandbox
+}
+
+test_accepted_requires_root() {
+  new_sandbox
+  # Drop the fake id so the real uid is visible.
+  PATH="${FAKES}:${PATH}"
+  local filtered=""
+  local dir
+  IFS=':' read -r -a dirs <<< "${PATH}"
+  for dir in "${dirs[@]}"; do
+    if [[ "${dir}" == "${FAKES}" ]]; then
+      continue
+    fi
+    filtered="${filtered:+${filtered}:}${dir}"
+  done
+  # Keep other fakes except id.
+  local tmpfakes="${SANDBOX}/fakes-noid"
+  mkdir -p "${tmpfakes}"
+  local cmd
+  for cmd in "${FAKES}/"*; do
+    [[ "$(basename "${cmd}")" == "id" ]] && continue
+    cp "${cmd}" "${tmpfakes}/"
+  done
+  chmod +x "${tmpfakes}/"*
+  set +e
+  PATH="${tmpfakes}:${filtered}" MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  local rc=$?
+  set -e
+  if [[ "$(command id -u)" -eq 0 ]]; then
+    pass "--accepted root check skipped: tests are running as root"
+  else
+    assert_eq "${rc}" "1" "--accepted without root exits 1"
+    assert_contains "$(cat "${SANDBOX}/stderr")" "--accepted requires root" "--accepted without root is rejected"
+  fi
+  cleanup_sandbox
+}
+
+test_bash_syntax() {
+  if bash -n "${SCRIPT}"; then
+    pass "mmek-wifi-setup.sh parses"
+  else
+    fail "mmek-wifi-setup.sh has a syntax error"
+  fi
+}
+
+test_bash_syntax
+test_captured_default_country
+test_captured_password
+test_happy_whiptail_default_country
+test_happy_line_default_country
+test_lowercase_country
+test_question_mark_examples
+test_open_network
+test_hidden_ssid
+test_show_password
+test_wifi_already_connected
+test_invalid_countries_retry
+test_cancel_country
+test_empty_scan_menu_and_exit
+test_back_from_network
+test_wrong_password_retry
+test_decline_confirm
+test_join_without_route
+test_skip_setup
+test_already_running_decline
+test_noninteractive_no_console
+test_accepted_requires_root
+
+echo
+echo "${PASS} passed, ${FAIL} failed"
+if (( FAIL > 0 )); then
+  exit 1
+fi

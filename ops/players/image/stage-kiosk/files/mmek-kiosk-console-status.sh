@@ -30,6 +30,7 @@ case "${STATE}" in
 MMEK kiosk is not online yet.
 Sign in as mmek and connect facility Wi-Fi.
 See the commands printed after login.
+HDMI debug: sudo mmek-hdmi-status
 EOF
 )"
     ;;

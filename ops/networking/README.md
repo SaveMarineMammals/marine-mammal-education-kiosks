@@ -55,7 +55,7 @@ Would you like to begin the automatic setup? [Y/n]
 Enter accepts **Y**. The script then asks for the `mmek` sudo password and
 switches the console to a larger font for the 70-inch panel. Use the USB
 keyboard: **Enter** confirms, **Tab** or arrows move, and **Esc** goes back or
-leaves. Follow WLAN country (default `BZ`). The first network screen scans
+leaves. Follow WLAN country (default `BZ`; Enter accepts `BZ`). The first network screen scans
 nearby SSIDs and always offers **Enter a hidden network**. For a secured
 network, choose whether to show the password while typing, then confirm. If
 the join fails, the old password is cleared so the next try uses the new one.

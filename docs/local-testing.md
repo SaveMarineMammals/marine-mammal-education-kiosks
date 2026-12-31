@@ -47,6 +47,15 @@ python tools/validate_exhibits.py
 python tools/catalog.py --check
 ```
 
+Kiosk first-boot setup (no Pi required; Git Bash or WSL on Windows):
+
+```bash
+bash ops/players/image/tests/test_mmek_wifi_setup.sh
+```
+
+GitHub Actions runs the same suite on pull requests that touch the player image
+or setup docs (`Kiosk setup test`).
+
 Optional packaging / sync dry-runs:
 
 ```powershell

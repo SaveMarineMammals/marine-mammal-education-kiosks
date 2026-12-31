@@ -1,0 +1,114 @@
+#!/bin/bash
+# Fake NetworkManager CLI for mmek-wifi-setup tests.
+set -euo pipefail
+STATE="${MMEK_FAKE_STATE:?MMEK_FAKE_STATE is required}"
+mkdir -p "${STATE}"
+printf 'nmcli %s\n' "$*" >> "${STATE}/nmcli.log"
+
+connected=0
+[[ -f "${STATE}/wifi-connected" ]] && connected=1
+
+if [[ "${1:-}" == "-g" ]]; then
+  field="${2:-}"
+  shift 2
+  case "${field}" in
+    GENERAL.STATE)
+      if (( connected )); then
+        echo "100 (connected)"
+      else
+        echo "30 (disconnected)"
+      fi
+      exit 0
+      ;;
+    GENERAL.DEVICE)
+      echo "wlan0"
+      exit 0
+      ;;
+    802-11-wireless.ssid)
+      # connection show NAME
+      name="${3:-}"
+      if [[ -f "${STATE}/connections/${name}" ]]; then
+        cat "${STATE}/connections/${name}"
+      fi
+      exit 0
+      ;;
+  esac
+fi
+
+if [[ "${1:-}" == "-t" ]]; then
+  shift
+  if [[ "${1:-}" == "-f" ]]; then
+    fields="${2:-}"
+    shift 2
+    if [[ "${fields}" == "SSID,SIGNAL,SECURITY" ]]; then
+      if [[ -f "${STATE}/scan.txt" ]]; then
+        cat "${STATE}/scan.txt"
+      fi
+      exit 0
+    fi
+    if [[ "${fields}" == "NAME,TYPE" ]]; then
+      if [[ -d "${STATE}/connections" ]]; then
+        for file in "${STATE}/connections"/*; do
+          [[ -f "${file}" ]] || continue
+          printf '%s:802-11-wireless\n' "$(basename "${file}")"
+        done
+      fi
+      exit 0
+    fi
+  fi
+fi
+
+if [[ "${1:-}" == "radio" && "${2:-}" == "wifi" ]]; then
+  exit 0
+fi
+
+if [[ "${1:-}" == "device" && "${2:-}" == "wifi" && "${3:-}" == "rescan" ]]; then
+  exit 0
+fi
+
+if [[ "${1:-}" == "device" && "${2:-}" == "disconnect" ]]; then
+  rm -f "${STATE}/wifi-connected" "${STATE}/default-route"
+  exit 0
+fi
+
+if [[ "${1:-}" == "connection" && "${2:-}" == "delete" ]]; then
+  rm -f "${STATE}/connections/${3:-}"
+  exit 0
+fi
+
+if [[ "${1:-}" == "device" && "${2:-}" == "wifi" && "${3:-}" == "connect" ]]; then
+  ssid="${4:-}"
+  password=""
+  shift 4 || true
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      password) password="${2:-}"; shift 2 ;;
+      hidden) shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  printf '%s\n' "${ssid}" > "${STATE}/last-ssid"
+  printf '%s\n' "${password}" > "${STATE}/last-password"
+  expected="${MMEK_FAKE_WIFI_PASSWORD:-secret}"
+  open_ssid="${MMEK_FAKE_OPEN_SSID:-OpenNet}"
+  if [[ "${ssid}" == "${open_ssid}" || "${password}" == "${expected}" ]]; then
+    mkdir -p "${STATE}/connections"
+    printf '%s\n' "${ssid}" > "${STATE}/connections/${ssid}"
+    printf 'yes\n' > "${STATE}/wifi-connected"
+    count=0
+    [[ -f "${STATE}/connect-count" ]] && count="$(cat "${STATE}/connect-count")"
+    count=$((count + 1))
+    printf '%s\n' "${count}" > "${STATE}/connect-count"
+    if [[ "${MMEK_FAKE_NO_ROUTE:-0}" == 1 && "${count}" -eq 1 ]]; then
+      rm -f "${STATE}/default-route"
+    else
+      printf 'yes\n' > "${STATE}/default-route"
+    fi
+    exit 0
+  fi
+  echo "Error: Connection activation failed." >&2
+  exit 4
+fi
+
+echo "fake nmcli: unsupported: $*" >&2
+exit 1

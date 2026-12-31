@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+STATE="${MMEK_FAKE_STATE:?MMEK_FAKE_STATE is required}"
+if [[ "${1:-}" == "-4" && "${2:-}" == "route" && "${3:-}" == "show" && "${4:-}" == "default" ]]; then
+  if [[ -f "${STATE}/default-route" ]]; then
+    echo "default via 10.0.0.1 dev wlan0"
+  fi
+  exit 0
+fi
+if [[ "${1:-}" == "-4" && "${2:-}" == "-br" && "${3:-}" == "addr" && "${4:-}" == "show" ]]; then
+  echo "wlan0            UP             10.0.0.8/24"
+  exit 0
+fi
+echo "fake ip: unsupported: $*" >&2
+exit 1

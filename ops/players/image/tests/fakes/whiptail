@@ -1,0 +1,69 @@
+#!/bin/bash
+# Fake whiptail: newt prints dialog results on stderr.
+set -euo pipefail
+STATE="${MMEK_FAKE_STATE:?MMEK_FAKE_STATE is required}"
+QUEUE="${STATE}/whiptail.queue"
+mkdir -p "${STATE}"
+printf 'whiptail %s\n' "$*" >> "${STATE}/whiptail.log"
+
+next_answer() {
+  local line=""
+  if [[ -f "${QUEUE}" ]]; then
+    line="$(head -n 1 "${QUEUE}" || true)"
+    tail -n +2 "${QUEUE}" > "${QUEUE}.next" || true
+    mv "${QUEUE}.next" "${QUEUE}"
+  fi
+  printf '%s' "${line}"
+}
+
+mode=""
+init=""
+args=("$@")
+i=0
+while (( i < ${#args[@]} )); do
+  case "${args[$i]}" in
+    --msgbox) mode="msgbox" ;;
+    --yesno) mode="yesno" ;;
+    --inputbox)
+      mode="inputbox"
+      init="${args[$((${#args[@]} - 1))]}"
+      ;;
+    --passwordbox) mode="passwordbox" ;;
+    --menu) mode="menu" ;;
+  esac
+  i=$((i + 1))
+done
+
+# Message boxes are acknowledged automatically and must not consume answers
+# meant for the next input, menu, or yes/no dialog.
+if [[ "${mode}" == "msgbox" ]]; then
+  exit 0
+fi
+
+answer="$(next_answer)"
+
+case "${mode}" in
+  yesno)
+    case "${answer}" in
+      YES|yes|Y|y|"") exit 0 ;;
+      NO|no|N|n) exit 1 ;;
+      CANCEL|cancel) exit 1 ;;
+      *) exit 0 ;;
+    esac
+    ;;
+  inputbox|passwordbox|menu)
+    if [[ "${answer}" == "CANCEL" || "${answer}" == "cancel" ]]; then
+      exit 1
+    fi
+    if [[ "${mode}" == "inputbox" && ( "${answer}" == "DEFAULT" || "${answer}" == "__DEFAULT__" ) ]]; then
+      printf '%s' "${init}" >&2
+      exit 0
+    fi
+    printf '%s' "${answer}" >&2
+    exit 0
+    ;;
+  *)
+    echo "fake whiptail: unknown dialog: $*" >&2
+    exit 2
+    ;;
+esac
