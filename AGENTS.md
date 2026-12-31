@@ -185,6 +185,7 @@ before `status: published` — see [`ops/runbooks/publish-exhibit.md`](ops/runbo
 | Live player capture | `ops/qa/run_qa_pipeline.py` |
 | Golden Pi image / kiosk config | `ops/players/image/`, `.github/workflows/player-image.yml` |
 | Install a player from Windows 11 or Linux | `ops/runbooks/install-player.md`, `ops/players/scripts/prepare-kiosk-card.{ps1,sh}`, `ops/players/scripts/check-kiosk.{ps1,sh}` (keep both versions in step) |
+| Reflash a kiosk and keep its Tailscale / CMS name | `ops/runbooks/reflash-kiosk.md`, `ops/players/scripts/tailscale_devices.py` |
 | Publish a permanent player image | `ops/runbooks/release-player-image.md` |
 | CI workflows | `.github/workflows/` |
 | Branch protection | `.github/rulesets/` |

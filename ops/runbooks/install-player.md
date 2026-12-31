@@ -22,5 +22,6 @@ questions. Option names match too: `-DryRun` on Windows is `--dry-run` on Linux.
 
 ## Related
 
+- [`reflash-kiosk.md`](reflash-kiosk.md): reflash an existing Pi and keep its name
 - [`replace-pi.md`](replace-pi.md): replace a failed Pi
 - [`release-player-image.md`](release-player-image.md): publish an approved image

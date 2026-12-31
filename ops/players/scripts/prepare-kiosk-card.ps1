@@ -10,6 +10,8 @@
   All questions are asked before the card is erased. Secrets are held in memory and
   written only to the card. Secrets cannot be passed as parameters; for unattended
   use, set CMS_KEY, TS_AUTHKEY and (with -AlertUrl) ALERT_INGEST_TOKEN in the environment.
+  Optional TAILSCALE_API_KEY lets the script look up an existing tailnet machine.
+  Without it, the script uses the local Tailscale app if that app is installed.
 
   Linux version: prepare-kiosk-card.sh. Keep the prompts, order and options in step.
   Runbook: ops/runbooks/install-player-windows.md
@@ -37,6 +39,7 @@ $ProgressPreference = 'SilentlyContinue'
 $DefaultCmsUrl = 'https://server.kiosks.local.belize.savemarinemammals.com'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $Generator = Join-Path $RepoRoot 'ops\players\image\generate_kiosk_config.py'
+$TailscaleHelper = Join-Path $PSScriptRoot 'tailscale_devices.py'
 $script:Secrets = @{}
 
 function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
@@ -161,6 +164,96 @@ function Read-Secret([string]$Name, [string]$Label, [string]$Pattern, [string]$H
 }
 
 # --- Config generator ------------------------------------------------------
+
+function Invoke-Python([string[]]$PythonArgs) {
+    $prefix = @($script:Python | Select-Object -Skip 1)
+    & $script:Python[0] @prefix @PythonArgs
+}
+
+function Write-TailscaleFallback {
+    Write-Host "If $($script:KioskName) is still in Tailscale, remove it in the admin console before first boot."
+    Write-Host "Otherwise the new node may join as $($script:KioskName)-1."
+}
+
+function Invoke-TailscaleHelper([string[]]$HelperArgs) {
+    $out = Invoke-Python (@($TailscaleHelper) + $HelperArgs)
+    if ($LASTEXITCODE -ne 0 -and -not "$out".Trim()) { return $null }
+    try { return ("$out" | ConvertFrom-Json) } catch { return $null }
+}
+
+# Best-effort: never fail flashing if Tailscale cannot be queried.
+function Offer-TailscaleReuse {
+    $unattended = [bool]$ConfirmErase
+    $lookup = Invoke-TailscaleHelper @('lookup', '--hostname', $script:KioskName)
+    if (-not $lookup -or -not $lookup.available) {
+        Write-Host 'Tailscale name check skipped. This PC could not see the tailnet.'
+        return
+    }
+    $found = @()
+    if ($null -ne $lookup.matches) { $found = @($lookup.matches) }
+    if ($found.Count -eq 0) {
+        Write-Host "No existing Tailscale machine named $($script:KioskName)."
+        return
+    }
+
+    Write-Host "Tailscale already has a machine for $($script:KioskName) (via $($lookup.source)):"
+    foreach ($match in $found) {
+        $tags = if ($match.tags) { ($match.tags -join ',') } else { '(no tags)' }
+        $seen = if ($match.lastSeen) { $match.lastSeen } else { 'unknown' }
+        $label = if ($match.hostname) { $match.hostname } else { $match.name }
+        Write-Host "  $label  last seen $seen  tags $tags"
+    }
+
+    if ($DryRun) {
+        Write-Host 'Dry run will not remove the existing Tailscale machine.'
+        Write-TailscaleFallback
+        return
+    }
+    if ($unattended) {
+        Write-Host 'Unattended run will not remove the existing Tailscale machine.'
+        Write-TailscaleFallback
+        return
+    }
+
+    $answer = Read-Setting 'Remove the existing Tailscale machine so this flash can reuse the name? (yes/no)' '' `
+        'no' '^(?i:y|yes|n|no)$' 'Answer yes or no.'
+    if ($answer -notmatch '^y') {
+        Write-TailscaleFallback
+        return
+    }
+
+    $apiKey = [Environment]::GetEnvironmentVariable('TAILSCALE_API_KEY', 'Process')
+    if (-not $apiKey) {
+        Write-Host 'Removing a Tailscale machine needs a Tailscale API key (tskey-api-...).'
+        $secure = Read-Host 'Tailscale API key (hidden, Enter to skip)' -AsSecureString
+        $apiKey = (New-Object Net.NetworkCredential('', $secure)).Password.Trim()
+    }
+    if (-not $apiKey) {
+        Write-Host 'No API key entered. The existing Tailscale machine was left in place.'
+        Write-TailscaleFallback
+        return
+    }
+    if ($apiKey -cnotmatch '^tskey-api-') {
+        Write-Host 'That value is not a Tailscale API key. The existing machine was left in place.'
+        Write-TailscaleFallback
+        return
+    }
+
+    try {
+        [Environment]::SetEnvironmentVariable('TAILSCALE_API_KEY', $apiKey, 'Process')
+        $deleted = Invoke-TailscaleHelper @('delete', '--hostname', $script:KioskName)
+    }
+    finally {
+        $apiKey = $null
+        [Environment]::SetEnvironmentVariable('TAILSCALE_API_KEY', $null, 'Process')
+    }
+    if ($deleted -and $deleted.ok) {
+        Write-Host "Removed the existing Tailscale machine for $($script:KioskName)."
+        return
+    }
+    Write-Host 'Could not remove the existing Tailscale machine.'
+    Write-TailscaleFallback
+}
 
 function Invoke-Generator([string[]]$OutputArgs) {
     $prefix = @($script:Python | Select-Object -Skip 1)
@@ -431,6 +524,8 @@ try {
     if ($script:AlertUrl) { Read-Secret 'ALERT_INGEST_TOKEN' 'Alert token' '.' '' }
 
     $script:KioskName = (Invoke-Generator @('--validate-only')) -replace '^ok\s+', ''
+    Write-Step "Checking Tailscale for $($script:KioskName)"
+    Offer-TailscaleReuse
     $disk = Select-CardDisk
 
     Write-Step 'Summary'
@@ -483,7 +578,7 @@ catch {
     $exitCode = 1
 }
 finally {
-    foreach ($name in 'CMS_KEY', 'TS_AUTHKEY', 'ALERT_INGEST_TOKEN') {
+    foreach ($name in 'CMS_KEY', 'TS_AUTHKEY', 'ALERT_INGEST_TOKEN', 'TAILSCALE_API_KEY') {
         [Environment]::SetEnvironmentVariable($name, $null, 'Process')
     }
     $script:Secrets.Clear()

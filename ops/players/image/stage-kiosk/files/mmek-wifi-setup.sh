@@ -1081,9 +1081,11 @@ release_screen_and_watch_player() {
   if [[ -f "${KIOSK_CONF}" ]]; then
     display_group="$(awk -F= '/^DISPLAY_GROUP=/{print $2; exit}' "${KIOSK_CONF}")"
   fi
-  ui_msg "Authorise this display in Xibo CMS.
+  ui_msg "Check this display in Xibo CMS.
 
 Hostname: ${host}
+If ${host} was already authorised, it should reconnect on its own.
+Otherwise:
 1. Open the Xibo CMS and go to Displays.
 2. Find ${host} and choose Authorise.
 3. Add it to the display group ${display_group:-for this location}.
@@ -1114,7 +1116,7 @@ $(status_line "Player service" "${player_ok}" "")
 $(status_line "Xibo registration" "${registered}" "")
 
 If the panel switches to the player, press Ctrl+Alt+F1 to return here.
-Authorise ${host} in Xibo CMS Displays if you have not already.
+If ${host} is not already authorised, authorise it in Xibo CMS Displays.
 EOF
     if [[ "${display_ok}" == "yes" && "${player_ok}" == "yes" && "${registered}" == "yes" ]]; then
       break

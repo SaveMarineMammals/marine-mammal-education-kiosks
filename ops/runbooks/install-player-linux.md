@@ -4,7 +4,8 @@ Flash a microSD card on a Linux PC, start the Pi, and confirm it is playing.
 On Windows or WSL, use [`install-player-windows.md`](install-player-windows.md) instead.
 
 One script asks for the settings and keys, downloads and checks the image, flashes the
-card, and writes `kiosk.conf` directly to it. Replacing a failed Pi? Read
+card, and writes `kiosk.conf` directly to it. Reflashing an existing Pi? Read
+[`reflash-kiosk.md`](reflash-kiosk.md) first. Replacing a failed Pi? Read
 [`replace-pi.md`](replace-pi.md) first, then use this runbook to make the card.
 
 > **Test status (2026-12-29):** section 3 and `--config-only` were tested on Ubuntu
@@ -70,6 +71,9 @@ Raspberry Pi Imager is not needed. The script writes and checks the card itself.
    ```
 
 5. Answer the prompts. Press **Enter** to accept a value in `[brackets]`.
+   After the hostname is known, the script checks Tailscale for that name. If a
+   matching player machine exists, it offers to remove it. Details:
+   [`reflash-kiosk.md`](reflash-kiosk.md).
 
    | Prompt | What to enter |
    | --- | --- |
@@ -273,6 +277,8 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 ## Related
 
 - [`install-player.md`](install-player.md): choose the runbook for your computer
+- [`reflash-kiosk.md`](reflash-kiosk.md): reflash an existing Pi and keep its name
+- [`replace-pi.md`](replace-pi.md): replace a failed Pi
 - [`release-player-image.md`](release-player-image.md): publish an approved image
 - [`../players/README.md`](../players/README.md): player details
 - [`../../docs/facility-physical-setup.md`](../../docs/facility-physical-setup.md): mounting and cabling

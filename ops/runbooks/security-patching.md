@@ -14,7 +14,7 @@ Sent account/template setup: [`sent-dm-alerts.md`](sent-dm-alerts.md).
 | Players (golden image **1.0.5+**) | `unattended-upgrades` + reboot ~02:00; `mmek-post-update-health` after boot | 01:00–05:00 local |
 
 Arexibo stays **`apt-mark hold`**. Player app / base-stack bumps still require a new
-golden image + reflash ([`replace-pi.md`](replace-pi.md)).
+golden image + reflash ([`reflash-kiosk.md`](reflash-kiosk.md)).
 
 ## Alert path
 
