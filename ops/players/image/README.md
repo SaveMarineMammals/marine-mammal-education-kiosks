@@ -73,7 +73,10 @@ chains are trusted via Pi `ca-certificates`.
   logs only to `/var/log/mmek/first-boot-kiosk.log` (recipe **1.0.7+**). Setup
   uses a larger console font, keyboard confirm/back, a first-pass Wi-Fi scan
   with a hidden-SSID choice, and a cleared password retry. Enter accepts the
-  default WLAN country `BZ` (recipe **1.0.8+**). Mocked setup tests:
+  default WLAN country `BZ` (recipe **1.0.8+**). Recipe **1.0.9+** keeps the
+  tty1 login prompt free of leftover Trixie cloud-init lines and sizes the
+  Wi-Fi menu to the console so a long scan scrolls in one dialog. Mocked setup
+  tests:
   `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.

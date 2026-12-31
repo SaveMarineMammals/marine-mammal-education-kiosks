@@ -29,7 +29,14 @@ while (( i < ${#args[@]} )); do
       init="${args[$((${#args[@]} - 1))]}"
       ;;
     --passwordbox) mode="passwordbox" ;;
-    --menu) mode="menu" ;;
+    --menu)
+      mode="menu"
+      # --menu text height width list-height ...
+      printf 'menu-geometry height=%s width=%s list=%s\n' \
+        "${args[$((i + 2))]:-}" \
+        "${args[$((i + 3))]:-}" \
+        "${args[$((i + 4))]:-}" >> "${STATE}/whiptail.log"
+      ;;
   esac
   i=$((i + 1))
 done
