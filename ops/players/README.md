@@ -247,11 +247,12 @@ udisksctl power-off -b /dev/sdX
 ### 6. Network, power on, authorize
 
 1. Insert the SD card, connect a USB keyboard, and power on.
-2. On the console, set WLAN country `BZ` and join facility Wi-Fi
+2. On the console, the login banner says the kiosk is not online. Sign in as
+   `mmek`, then set WLAN country `BZ` and join facility Wi-Fi
    ([commands](../networking/README.md#player-wi-fi-on-first-boot)). If first boot
    stopped without a network: `sudo systemctl start first-boot-kiosk`.
-3. First-boot applies hostname, joins Tailscale (`tag:mmek-players`), and writes
-   Arexibo env.
+3. First-boot applies hostname, joins Tailscale (`tag:mmek-players`), writes
+   Arexibo env, and queues the player start.
 4. Create a DHCP reservation for the Pi **Wi-Fi** MAC → hostname `kiosk-<location>-<nn>`.
 5. In CMS: authorize the display; assign a location/role **display group** (`lobby`,
    not exhibit names).
@@ -262,7 +263,7 @@ udisksctl power-off -b /dev/sdX
 1. Download + verify approved `mmek-kiosk-*` image; flash SD; place `kiosk.conf`
    **before** first power-on (next to `config.txt` on the FAT boot volume).
 2. First boot sets hostname `kiosk-<location>-<nn>`, waits for Wi-Fi, joins Tailscale,
-   writes Arexibo env, and starts `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
+   writes Arexibo env, and queues `mmek-kiosk-display` + `arexibo` (requires recipe **1.0.1+** for
   reliable X11/KMS; **1.0.2+** for Arexibo 0.6.5 pin; **1.0.4+** for Tailscale in
   the golden image and a clean apt graph after Arexibo install; **1.0.5+** for
   off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the

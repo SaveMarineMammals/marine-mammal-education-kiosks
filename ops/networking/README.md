@@ -43,9 +43,11 @@ Raspberry Pi OS leaves dual-band Wi-Fi blocked by rfkill until a WLAN country is
 set. The golden image does not store the facility SSID or password. Configure the
 radio on the kiosk console during first boot, **before** Tailscale can join.
 
-Use a USB keyboard. Sign in as `mmek`. If the panel is already showing the player,
-press **Ctrl+Alt+F1**. The facility SSID and password come from the team password
-manager. Do not put them in Git, `kiosk.conf`, or command history.
+Use a USB keyboard. The tty1 login banner says the kiosk is not online yet.
+Sign in as `mmek`; the shell then prints the Wi-Fi commands below. If the panel
+is already showing the player, press **Ctrl+Alt+F1**. The facility SSID and
+password come from the team password manager. Do not put them in Git,
+`kiosk.conf`, or command history.
 
 ```bash
 # Belize regulatory domain; also clears the login banner
@@ -75,8 +77,10 @@ sudo journalctl -u first-boot-kiosk -b --no-pager
 ```
 
 On images whose first-boot script already waits for a default route, connecting
-Wi-Fi is enough for that wait to continue. On earlier images, first boot fails
-until you connect Wi-Fi and start the unit again.
+Wi-Fi is enough for that wait to continue. The login banner updates while first
+boot waits for Wi-Fi or Tailscale, and it clears after setup finishes. On earlier
+images, first boot fails until you connect Wi-Fi and start the unit again. Do not
+rely on journal messages remaining visible above the login prompt.
 
 Install steps: [`../runbooks/install-player.md`](../runbooks/install-player.md).
 
