@@ -57,7 +57,9 @@ if [[ -n "${BOOT_CMDLINE}" ]]; then
   for token in \
     'video=HDMI-A-1:1920x1080@60D' \
     'video=HDMI-A-2:1920x1080@60D' \
-    'consoleblank=0'; do
+    'consoleblank=0' \
+    'cloud-init=disabled' \
+    'loglevel=3'; do
     if [[ " ${cmdline} " != *" ${token} "* ]]; then
       cmdline="${token} ${cmdline}"
     fi
@@ -71,8 +73,20 @@ fi
 if [[ -f /etc/kbd/config ]]; then
   sed -i 's/^BLANK_TIME=.*/BLANK_TIME=0/' /etc/kbd/config || true
 fi
+# Trixie still ships cloud-init. This image first-boots from kiosk.conf, and
+# leftover cloud-init prints kmsg lines over the tty1 login prompt.
+install -d -m 0755 /etc/cloud
+touch /etc/cloud/cloud-init.disabled
+chmod 0644 /etc/cloud/cloud-init.disabled
+
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 # Keep tty1 available for recovery; graphical session uses vt7 via xinit.
+# Quiet late kernel messages so they stay in the journal, not on the login line.
+cat >/etc/systemd/system/getty@tty1.service.d/mmek-quiet-console.conf <<'EOF'
+[Service]
+ExecStartPre=-/usr/bin/dmesg -n 1
+EOF
+chmod 0644 /etc/systemd/system/getty@tty1.service.d/mmek-quiet-console.conf
 
 systemctl enable first-boot-kiosk.service
 systemctl enable mmek-hdmi-status.service
