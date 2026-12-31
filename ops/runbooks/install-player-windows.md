@@ -134,11 +134,13 @@ Keys cannot be passed as options, because they would be saved in the command his
    `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
    password when sudo asks. The setup screens use a larger console font. Press
    **Enter** to confirm, **Tab** or arrows to move, and **Esc** to go back.
-   Follow the prompts for WLAN country (default `BZ`; Enter accepts `BZ`). The first network screen
-   scans nearby SSIDs and always offers a hidden network. You can show the Wi-Fi
-   password while typing. If the join fails, enter the password again; the old
-   value is cleared. Confirm the summary. The script then shows Tailscale
-   progress and reminds you to **Authorise** the hostname in
+   Follow the prompts for WLAN country (default `BZ`; Enter accepts `BZ`). After
+   the country is accepted, wait while the screen says it is scanning for Wi-Fi
+   networks. The first network screen always offers a hidden network. Type the
+   Wi-Fi password masked; press **F2** to show or hide it while typing. The
+   summary never shows the password in the clear. If the join fails, enter the
+   password again; the old value is cleared. Confirm the summary. The script then
+   shows Tailscale progress and reminds you to **Authorise** the hostname in
    Xibo CMS. Full notes:
    [`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
 5. If setup was skipped or stopped, run `sudo mmek-wifi-setup`. First boot logs

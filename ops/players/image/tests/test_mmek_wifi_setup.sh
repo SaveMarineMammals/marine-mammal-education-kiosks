@@ -63,7 +63,7 @@ new_sandbox() {
   export MMEK_SETUP_TEST=1
   export MMEK_SETUP_FAST=1
   export MMEK_FAKE_WIFI_PASSWORD=secret
-  unset MMEK_TERM_ROWS MMEK_TERM_COLS
+  unset MMEK_TERM_ROWS MMEK_TERM_COLS MMEK_PASSWORD_KEYS
   mkdir -p "${MMEK_FAKE_STATE}" "${MMEK_RUN_DIR}"
   printf 'CMS_URL=https://cms.test\n' > "${MMEK_ENV_FILE}"
   printf 'CMS_URL=https://cms.test\nDISPLAY_GROUP=lobby\n' > "${MMEK_KIOSK_CONF}"
@@ -133,7 +133,7 @@ test_captured_password() {
 # --- happy paths -------------------------------------------------------------
 
 happy_whiptail_queue() {
-  queue DEFAULT 1 NO secret YES
+  queue DEFAULT 1 secret YES
 }
 
 test_happy_whiptail_default_country() {
@@ -149,18 +149,33 @@ test_happy_whiptail_default_country() {
   assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null || true)" "BZ" "default country BZ is applied"
   assert_contains "${SETUP_OUT}" "Network setup looks good." "progress completes"
   assert_file "${MMEK_RUN_DIR}/setup-ui-complete" "setup UI releases the console"
+  local log
+  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  assert_contains "${log}" "Scanning for Wi-Fi" "happy path shows scan in progress"
+  assert_contains "${log}" "Password: ********" "confirm summary masks the password"
+  if [[ "${log}" == *"Password: secret"* ]]; then
+    fail "confirm summary must not show the password in the clear"
+  else
+    pass "confirm summary does not show the password in the clear"
+  fi
+  if [[ "${log}" == *"Show the Wi-Fi password"* ]]; then
+    fail "happy path should not ask whether to show the password"
+  else
+    pass "happy path types the password without a show-password question"
+  fi
   cleanup_sandbox
 }
 
 test_happy_line_default_country() {
   new_sandbox
-  # country empty=default, SSID 1, hide password n, password, confirm empty=Y, then msg Enters
-  printf '\n1\nn\nsecret\n\n\n\n\n' | {
+  # country empty=default, SSID 1, password, confirm empty=Y, then msg Enters
+  printf '\n1\nsecret\n\n\n\n\n' | {
     MMEK_SETUP_FORCE_WHIPTAIL=0 timeout 15 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
     echo $? > "${SANDBOX}/rc"
   }
   assert_eq "$(cat "${SANDBOX}/rc")" "0" "line-prompt happy path exits 0"
   assert_file "${MMEK_FAKE_STATE}/wifi-connected" "line-prompt happy path connects Wi-Fi"
+  assert_contains "$(cat "${SANDBOX}/stderr")" "Scanning for Wi-Fi" "line-prompt shows scan in progress"
   if [[ ! -f "${MMEK_FAKE_STATE}/wifi-connected" ]]; then
     echo "line-prompt stdout:" >&2
     cat "${SANDBOX}/stdout" >&2 || true
@@ -172,7 +187,7 @@ test_happy_line_default_country() {
 
 test_lowercase_country() {
   new_sandbox
-  queue bz 1 NO secret YES
+  queue bz 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "lowercase bz is accepted"
   assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null || true)" "BZ" "lowercase bz is uppercased"
@@ -181,7 +196,7 @@ test_lowercase_country() {
 
 test_question_mark_examples() {
   new_sandbox
-  queue '?' DEFAULT 1 NO secret YES
+  queue '?' DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "question mark then BZ succeeds"
   assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "two-letter ISO country code" "question mark shows examples"
@@ -200,19 +215,58 @@ test_open_network() {
 
 test_hidden_ssid() {
   new_sandbox
-  queue DEFAULT H HiddenNet NO secret YES
+  queue DEFAULT H HiddenNet secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "hidden SSID path exits 0"
   assert_eq "$(cat "${MMEK_FAKE_STATE}/last-ssid")" "HiddenNet" "hidden SSID is used"
   cleanup_sandbox
 }
 
+test_rescan_shows_scanning() {
+  new_sandbox
+  queue DEFAULT R 1 secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "rescan path exits 0"
+  local hits
+  hits="$(grep -c 'Scanning for Wi-Fi' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  if (( hits >= 2 )); then
+    pass "rescan shows scanning feedback again"
+  else
+    fail "expected scanning feedback on first scan and rescan, got ${hits}"
+  fi
+  cleanup_sandbox
+}
+
 test_show_password() {
   new_sandbox
-  queue DEFAULT 1 YES secret YES
+  export MMEK_PASSWORD_KEYS=1
+  # shellcheck disable=SC1090
+  source "${SCRIPT}"
+  USE_WHIPTAIL=0
+  local password="" rc=0 shown=""
+  set +e
+  password="$(printf 'ab\033[[B\n' | ask_wifi_password FacilityWiFi 2>"${SANDBOX}/pw.err")"
+  rc=$?
+  set -e
+  shown="$(cat "${SANDBOX}/pw.err")"
+  assert_eq "${rc}" "0" "F2 password entry succeeds"
+  assert_eq "${password}" "ab" "F2 password entry returns the typed value"
+  assert_contains "${shown}" "Password: **" "password entry starts masked"
+  assert_contains "${shown}" "Password: ab" "F2 reveals the password on the same screen"
+  assert_contains "${shown}" "F2 shows or hides the password" "password screen documents F2"
+  unset MMEK_PASSWORD_KEYS
+
+  queue DEFAULT 1 secret YES
   run_setup whiptail
-  assert_eq "${SETUP_RC}" "0" "show-password path exits 0"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "--inputbox" "shown password uses inputbox"
+  assert_eq "${SETUP_RC}" "0" "masked confirm after password entry exits 0"
+  local log
+  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  assert_contains "${log}" "Password: ********" "confirm summary stays masked"
+  if [[ "${log}" == *"Password: secret"* ]]; then
+    fail "confirm summary showed the password after entry"
+  else
+    pass "confirm summary hides the password after entry"
+  fi
   cleanup_sandbox
 }
 
@@ -235,7 +289,7 @@ test_wifi_already_connected() {
 
 test_invalid_countries_retry() {
   new_sandbox
-  queue B BELIZE 12 '' BZ 1 NO secret YES
+  queue B BELIZE 12 '' BZ 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "invalid countries retry then succeed"
   local hits
@@ -274,7 +328,7 @@ test_empty_scan_menu_and_exit() {
 
 test_back_from_network() {
   new_sandbox
-  queue DEFAULT CANCEL DEFAULT 1 NO secret YES
+  queue DEFAULT CANCEL DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "back from network returns to country and succeeds"
   cleanup_sandbox
@@ -282,7 +336,7 @@ test_back_from_network() {
 
 test_wrong_password_retry() {
   new_sandbox
-  queue DEFAULT 1 NO wrong YES NO secret YES
+  queue DEFAULT 1 wrong YES secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "wrong password retry succeeds"
   assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "Could not join" "wrong password shows retry message"
@@ -292,7 +346,7 @@ test_wrong_password_retry() {
 
 test_decline_confirm() {
   new_sandbox
-  queue DEFAULT 1 NO secret NO NO secret YES
+  queue DEFAULT 1 secret NO secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "decline confirm then retry succeeds"
   cleanup_sandbox
@@ -301,7 +355,7 @@ test_decline_confirm() {
 test_join_without_route() {
   new_sandbox
   export MMEK_FAKE_NO_ROUTE=1
-  queue DEFAULT 1 NO secret YES NO secret YES
+  queue DEFAULT 1 secret YES secret YES
   run_setup whiptail
   unset MMEK_FAKE_NO_ROUTE
   assert_eq "${SETUP_RC}" "0" "missing default route retries then succeeds"
@@ -451,7 +505,7 @@ test_menu_fits_large_font_console() {
   for i in $(seq 1 12); do
     printf 'Net%02d:8%s:WPA2\n' "${i}" "${i}" >> "${MMEK_FAKE_STATE}/scan.txt"
   done
-  queue DEFAULT 1 NO secret YES
+  queue DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "long scan happy path exits 0"
   local log geom height width list
@@ -480,7 +534,7 @@ test_short_scan_list_matches_items() {
   new_sandbox
   export MMEK_TERM_ROWS=33
   export MMEK_TERM_COLS=120
-  queue DEFAULT 1 NO secret YES
+  queue DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "short scan happy path exits 0"
   local geom list
@@ -500,7 +554,7 @@ test_overflow_scan_scrolls() {
   for i in $(seq 1 20); do
     printf 'Lab%02d:70:WPA2\n' "${i}" >> "${MMEK_FAKE_STATE}/scan.txt"
   done
-  queue DEFAULT 1 NO secret YES
+  queue DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "overflow scan happy path exits 0"
   local log geom height list
@@ -532,6 +586,7 @@ test_lowercase_country
 test_question_mark_examples
 test_open_network
 test_hidden_ssid
+test_rescan_shows_scanning
 test_show_password
 test_wifi_already_connected
 test_invalid_countries_retry
