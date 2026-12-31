@@ -151,4 +151,5 @@ A failed build creates no release, so kiosks are not affected.
 
 - [`install-player.md`](install-player.md): flash a release onto a card
 - [`../players/image/README.md`](../players/image/README.md): what is in the image
+- [`reflash-kiosk.md`](reflash-kiosk.md): reflash an existing Pi and keep its name
 - [`replace-pi.md`](replace-pi.md): replace a failed Pi

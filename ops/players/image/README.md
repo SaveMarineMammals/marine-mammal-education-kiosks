@@ -32,6 +32,8 @@ Player ops (download, flash, config): [`ops/players/README.md`](../README.md).
 
 Xibo players use **XMDS** with a shared **CMS Key** plus a per-display hardware key.
 Arexibo is configured with `--host` / `--key` (see `stage-kiosk/files/mmek-arexibo-start`).
+Recipe **1.0.10+** also passes `--display-id` and `--display-name` set to the kiosk
+hostname, so a reflash of the same name reconnects the existing CMS display.
 
 **Client certificates cannot replace the CMS key.** OAuth client credentials are for
 the CMS REST API only. Use HTTPS to the CMS
@@ -78,8 +80,9 @@ chains are trusted via Pi `ca-certificates`.
   Wi-Fi menu to the console so a long scan scrolls in one dialog. After the
   country is accepted, setup shows that a Wi-Fi scan is underway, starts
   password entry masked, uses **F2** to show or hide the password on that
-  screen, and never prints the password on the confirm summary. Mocked setup
-  tests:
+  screen, and never prints the password on the confirm summary. Recipe **1.0.10+**
+  pins the Arexibo hardware key to the kiosk hostname so a reflash reconnects the
+  existing CMS display. Mocked setup tests:
   `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.

@@ -103,6 +103,8 @@ umask 077
 cat > "${ENV_FILE}" <<EOF
 CMS_URL=${CMS_URL}
 CMS_KEY=${CMS_KEY}
+DISPLAY_ID=${HOSTNAME}
+DISPLAY_NAME=${HOSTNAME}
 EOF
 chmod 0600 "${ENV_FILE}"
 chown root:root "${ENV_FILE}"

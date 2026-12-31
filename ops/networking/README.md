@@ -64,7 +64,8 @@ password masked. **Enter** submits it. **F2** shows or hides the password on
 that same screen. The confirm summary always masks the password. If the join
 fails, the old password is cleared so the next try uses the new one.
 The script then shows Tailscale and CMS progress and reminds you to
-**Authorise** the hostname in Xibo CMS **Displays**.
+check the hostname in Xibo CMS **Displays**. A reflash of an already
+authorized hostname on recipe **1.0.10+** should reconnect.
 
 If another session is already running setup, the script warns and asks whether
 to start anyways. Enter leaves the first session running. A reboot clears that

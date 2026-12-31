@@ -1,5 +1,6 @@
 #!/bin/bash
 # Launch Arexibo using CMS_URL / CMS_KEY from the environment (arexibo.env).
+# DISPLAY_ID defaults to the kiosk hostname so a reflash reconnects the same CMS display.
 set -euo pipefail
 
 : "${CMS_URL:?CMS_URL not set — run first-boot or populate /etc/mmek/arexibo.env}"
@@ -8,12 +9,21 @@ set -euo pipefail
 DATA_DIR="${AREXIBO_DATA_DIR:-/var/lib/arexibo}"
 mkdir -p "${DATA_DIR}"
 
+DISPLAY_ID="${DISPLAY_ID:-}"
+if [[ -z "${DISPLAY_ID}" ]]; then
+  DISPLAY_ID="$(hostname -s 2>/dev/null || hostname)"
+fi
+DISPLAY_NAME="${DISPLAY_NAME:-${DISPLAY_ID}}"
+
 # Prefer --host (romoloman / birkenfeld CLI); fall back to --cms (xiboplayer packaging).
 # Offline cache is the default in Arexibo >= 0.6.5; do not pass --allow-offline.
+# --display-id / --display-name pin the Xibo hardware key and initial display name.
 if arexibo --help 2>&1 | grep -q -- '--host'; then
-  exec arexibo --host "${CMS_URL}" --key "${CMS_KEY}" "${DATA_DIR}"
+  exec arexibo --host "${CMS_URL}" --key "${CMS_KEY}" \
+    --display-id "${DISPLAY_ID}" --display-name "${DISPLAY_NAME}" "${DATA_DIR}"
 elif arexibo --help 2>&1 | grep -q -- '--cms'; then
   exec arexibo --cms "${CMS_URL}" --key "${CMS_KEY}" "${DATA_DIR}"
 else
-  exec arexibo --host "${CMS_URL}" --key "${CMS_KEY}" "${DATA_DIR}"
+  exec arexibo --host "${CMS_URL}" --key "${CMS_KEY}" \
+    --display-id "${DISPLAY_ID}" --display-name "${DISPLAY_NAME}" "${DATA_DIR}"
 fi

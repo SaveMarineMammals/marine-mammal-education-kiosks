@@ -50,12 +50,16 @@ Check the summary hostname. It must match the failed unit, such as
 
 The card holds the keys in plain text until first boot. Treat it like a password.
 
+The card script checks Tailscale for the reused hostname and offers to remove a
+matching player machine. If that check is skipped, remove the old node yourself
+before first boot. Details: [`reflash-kiosk.md`](reflash-kiosk.md).
+
 ## 3. Swap the Pi
 
 1. Prefer reusing the same hostname and DHCP reservation. Update the reservation
    to the **new** Pi **Wi-Fi** MAC after it joins the network.
-2. In the Tailscale admin console, remove or disable the old Pi's node if it
-   still appears. MagicDNS matches the hostname.
+2. If the old Tailscale node is still listed, remove it before first boot.
+   MagicDNS matches the hostname.
 3. Boot the new Pi with a USB keyboard. Sign in as `mmek` and complete automatic
    setup, including facility Wi-Fi
    ([steps](../networking/README.md#player-setup-on-first-boot)). First boot
@@ -64,8 +68,13 @@ The card holds the keys in plain text until first boot. Treat it like a password
 
 ## 4. Authorize it in CMS
 
-1. Decommission the old display if it is still listed.
-2. Authorize the new display into the **same display group**.
+On recipe **1.0.10+**, Arexibo uses the hostname as the hardware key. If that
+display was already authorized under the same hostname key, it reconnects.
+
+1. If CMS still shows the old machine-id display, decommission it after the new
+   one is authorized.
+2. Authorize a new display into the **same display group** only when CMS does
+   not already have this hostname key.
 3. Set the display profile to **1920x1080** landscape.
 4. Confirm schedules apply automatically via the display group. There is no
    per-exhibit rebinding.
@@ -96,4 +105,5 @@ Update the private inventory with the new Wi-Fi MAC address.
 ## Related
 
 - [`install-player.md`](install-player.md): choose the install runbook for your computer
+- [`reflash-kiosk.md`](reflash-kiosk.md): reflash the same Pi and keep its name
 - [`release-player-image.md`](release-player-image.md): publish an approved image

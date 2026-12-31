@@ -72,6 +72,7 @@ Deny player↔player unless you add an explicit need.
 | --- | --- | --- |
 | CMS join | **exactly** `tag:mmek-cms` | `TS_AUTHKEY` for `install-tailscale.sh` |
 | Player join | **exactly** `tag:mmek-players` | `TS_AUTHKEY` in each `kiosk.conf` |
+| Device admin | API access token, not an auth key | Optional `TAILSCALE_API_KEY` on the flashing PC |
 
 Create keys at **Settings → Keys → Generate auth key**:
 
@@ -91,6 +92,18 @@ tag. Fix the ACL, mint a **new** key, then re-run
 
 Prefer **reusable, tag-only** keys with an expiry you rotate on a documented
 schedule.
+
+Optional operator API key, used only on the flashing PC:
+
+1. In the Tailscale admin console, open **Settings → Keys**.
+2. Create an API access token (`tskey-api-...`) for an admin user.
+3. Set `TAILSCALE_API_KEY` in the environment before running the card script.
+4. Do **not** put this token in `kiosk.conf`, on the Pi, or in Git.
+
+The card scripts use it to look up an existing kiosk hostname and, if you
+confirm, delete that player machine. If the variable is unset, the scripts do
+not prompt for it unless you ask to remove a duplicate. They can still try the
+local Tailscale app. See [`reflash-kiosk.md`](reflash-kiosk.md).
 
 ## 2. Split DNS (CMS hostname → Tailscale IP)
 
@@ -179,8 +192,10 @@ restricted nameserver.
    skipped: `sudo mmek-wifi-setup`. Service details are in
    `/var/log/mmek/first-boot-kiosk.log`.
 
-Pi replace: [`replace-pi.md`](replace-pi.md) — generate a fresh config with a
-current `TS_AUTHKEY`; MagicDNS name matches `HOSTNAME`.
+Pi reflash: [`reflash-kiosk.md`](reflash-kiosk.md). Pi replace:
+[`replace-pi.md`](replace-pi.md). Generate a fresh config with a current
+`TS_AUTHKEY`; MagicDNS name matches `HOSTNAME`. Remove the old player machine
+first, or the new join may get a `-1` suffix.
 
 ### Retrofit (already-booted Pi)
 

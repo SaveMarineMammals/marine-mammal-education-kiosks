@@ -24,8 +24,9 @@ player on x86 ([`ops/qa/`](../qa/)).
 ## Authentication
 
 Players authenticate to XMDS with the shared **CMS Key** (in `kiosk.conf` /
-`/etc/mmek/arexibo.env`) plus a per-display hardware key. **Client certificates
-cannot replace the CMS key.** Use HTTPS to the CMS
+`/etc/mmek/arexibo.env`) plus a per-display hardware key. On recipe **1.0.10+**
+that hardware key is the kiosk hostname, so a reflash of the same name reconnects
+the existing CMS display. **Client certificates cannot replace the CMS key.** Use HTTPS to the CMS
   (`https://server.kiosks.local.belize.savemarinemammals.com`). Public Let's Encrypt
   chains are trusted via Pi `ca-certificates`. Resolution of that hostname for
   players is via **Tailscale split DNS** (XMDS/XMR over the tailnet) — see
@@ -90,8 +91,9 @@ Defaults:mmek timestamp_timeout=30
 | SSH key leaked | Remove it from `~/.ssh/authorized_keys` on **every** kiosk and add a new one. Update `KIOSK_SSH_PUBKEY` before the next image build |
 | Both lost | Flash the card again |
 
-Before flashing again, follow [`replace-pi.md`](../runbooks/replace-pi.md) so the kiosk
-keeps its name and display group.
+Before flashing the same Pi again, follow [`reflash-kiosk.md`](../runbooks/reflash-kiosk.md)
+so the kiosk keeps its name. To swap failed hardware, follow
+[`replace-pi.md`](../runbooks/replace-pi.md).
 
 ## Image / config as code
 
@@ -271,7 +273,8 @@ udisksctl power-off -b /dev/sdX
   off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the
   30-minute `sudo` timeout; **1.0.7+** for the login setup script; **1.0.8+** for
   the setup country-code capture fix, KMS 1080p HDMI lock, and `mmek-hdmi-status`;
-  **1.0.9+** for a clean tty1 login prompt and a Wi-Fi menu that fits the console).
+  **1.0.9+** for a clean tty1 login prompt and a Wi-Fi menu that fits the console;
+  **1.0.10+** for a hostname hardware key so a reflash reconnects the CMS display).
 3. Authorize the display in CMS; assign to a **display group** by location/role.
 4. Set display profile (resolution **1920×1080**, landscape, stats).
 5. Verify a known test layout plays offline after CMS cache (see runbook `offline-cache.md`).

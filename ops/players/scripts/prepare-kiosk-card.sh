@@ -30,6 +30,8 @@ Run as your normal user, without sudo, and answer the prompts:
 All questions are asked before the card is erased. Keys are held in memory and written
 only to the card. Keys cannot be passed as options; for unattended use, set CMS_KEY,
 TS_AUTHKEY and (with --alert-url) ALERT_INGEST_TOKEN in the environment.
+Optional TAILSCALE_API_KEY lets the script look up an existing tailnet machine.
+Without it, the script uses the local Tailscale app if that app is installed.
 EOF
 }
 
@@ -37,8 +39,10 @@ DEFAULT_CMS_URL='https://server.kiosks.local.belize.savemarinemammals.com'
 MIN_CARD_BYTES=8589934592
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 GENERATOR="${REPO_ROOT}/ops/players/image/generate_kiosk_config.py"
+TAILSCALE_HELPER="${REPO_ROOT}/ops/players/scripts/tailscale_devices.py"
 
 LOCATION='' UNIT='' DISPLAY_GROUP='' CMS_URL='' ALERT_URL='' SKIP_ALERTS=0
+TAILSCALE_API_KEY_SAVED=''
 RELEASE_TAG='' SOAK_RUN_ID='' IMAGE_DIR="${HOME}/Downloads/mmek-images"
 DISK='' CONFIRM_ERASE='' CONFIG_ONLY=0 DRY_RUN=0 NO_EJECT=0
 IMAGE='' IMAGE_NAME='' IMAGE_KIND='' KIOSK_NAME='' FINGERPRINT='' MOUNT_DIR='' BOOT_PART=''
@@ -59,6 +63,8 @@ cleanup() {
   fi
   for pid in "${HELPER_PIDS[@]}"; do kill "${pid}" 2>/dev/null || true; done
   SECRETS=()
+  TAILSCALE_API_KEY_SAVED=''
+  unset TAILSCALE_API_KEY || true
 }
 
 parse_args() {
@@ -201,6 +207,90 @@ run_generator() (
   for name in "${!SECRETS[@]}"; do export "${name}=${SECRETS[${name}]}"; done
   exec python3 "${GENERATOR}" "${args[@]}" "$@"
 )
+
+tailscale_fallback() {
+  echo "If ${KIOSK_NAME} is still in Tailscale, remove it in the admin console before first boot."
+  echo "Otherwise the new node may join as ${KIOSK_NAME}-1."
+}
+
+# Best-effort: never fail flashing if Tailscale cannot be queried.
+offer_tailscale_reuse() {
+  local json available count source line answer api_key delete_json unattended=0
+  if [[ -n "${CONFIRM_ERASE}" ]]; then unattended=1; fi
+
+  json=$(TAILSCALE_API_KEY="${TAILSCALE_API_KEY_SAVED}" python3 "${TAILSCALE_HELPER}" lookup --hostname "${KIOSK_NAME}" 2>/dev/null) ||
+    json='{"available":false,"matches":[]}'
+  available=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print("yes" if d.get("available") else "no")' <<<"${json}")
+  count=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get("matches") or []))' <<<"${json}")
+  source=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("source") or "none")' <<<"${json}")
+
+  if [[ "${available}" != yes ]]; then
+    echo "Tailscale name check skipped. This PC could not see the tailnet."
+    return 0
+  fi
+  if [[ "${count}" == 0 ]]; then
+    echo "No existing Tailscale machine named ${KIOSK_NAME}."
+    return 0
+  fi
+
+  echo "Tailscale already has a machine for ${KIOSK_NAME} (via ${source}):"
+  while IFS= read -r line; do
+    [[ -n "${line}" ]] && echo "  ${line}"
+  done < <(python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for m in d.get("matches") or []:
+    tags = ",".join(m.get("tags") or []) or "(no tags)"
+    seen = m.get("lastSeen") or "unknown"
+    print("%s  last seen %s  tags %s" % (m.get("hostname") or m.get("name"), seen, tags))
+' <<<"${json}")
+
+  if ((DRY_RUN)); then
+    echo "Dry run will not remove the existing Tailscale machine."
+    tailscale_fallback
+    return 0
+  fi
+  if ((unattended)); then
+    echo "Unattended run will not remove the existing Tailscale machine."
+    tailscale_fallback
+    return 0
+  fi
+
+  read_setting answer 'Remove the existing Tailscale machine so this flash can reuse the name? (yes/no)' '' \
+    'no' '^([Yy]|[Yy][Ee][Ss]|[Nn]|[Nn][Oo])$' 'Answer yes or no.'
+  if [[ "${answer}" != [Yy]* ]]; then
+    tailscale_fallback
+    return 0
+  fi
+
+  api_key="${TAILSCALE_API_KEY_SAVED}"
+  if [[ -z "${api_key}" ]]; then
+    echo 'Removing a Tailscale machine needs a Tailscale API key (tskey-api-...).'
+    read -r -s -p 'Tailscale API key (hidden, Enter to skip): ' api_key || true
+    echo
+  fi
+  if [[ -z "${api_key}" ]]; then
+    echo 'No API key entered. The existing Tailscale machine was left in place.'
+    tailscale_fallback
+    return 0
+  fi
+  if [[ ! "${api_key}" =~ ^tskey-api- ]]; then
+    echo 'That value is not a Tailscale API key. The existing machine was left in place.'
+    tailscale_fallback
+    return 0
+  fi
+
+  delete_json=$(TAILSCALE_API_KEY="${api_key}" python3 "${TAILSCALE_HELPER}" delete --hostname "${KIOSK_NAME}" 2>/dev/null) ||
+    delete_json='{"ok":false}'
+  api_key=''
+  TAILSCALE_API_KEY_SAVED=''
+  if python3 -c 'import json,sys; d=json.load(sys.stdin); raise SystemExit(0 if d.get("ok") else 1)' <<<"${delete_json}"; then
+    echo "Removed the existing Tailscale machine for ${KIOSK_NAME}."
+    return 0
+  fi
+  echo 'Could not remove the existing Tailscale machine.'
+  tailscale_fallback
+}
 
 # --- Image -------------------------------------------------------------------
 
@@ -485,7 +575,8 @@ main() {
   local slug='^[a-z0-9]+(-[a-z0-9]+)*$' alerts='' phrase validated
   local slug_hint='Use lowercase letters, numbers and hyphens, such as lobby or classroom-a.'
 
-  export -n CMS_KEY TS_AUTHKEY ALERT_INGEST_TOKEN # keep keys away from gh, sudo and dd
+  TAILSCALE_API_KEY_SAVED="${TAILSCALE_API_KEY:-}"
+  export -n CMS_KEY TS_AUTHKEY ALERT_INGEST_TOKEN TAILSCALE_API_KEY # keep keys away from gh, sudo and dd
   parse_args "$@"
   trap cleanup EXIT
   trap 'exit 130' INT TERM
@@ -523,6 +614,8 @@ main() {
   validated=$(run_generator --validate-only) ||
     die 'The config generator rejected these settings (see the error above).'
   KIOSK_NAME=${validated#ok }
+  step "Checking Tailscale for ${KIOSK_NAME}"
+  offer_tailscale_reuse
   select_disk
   FINGERPRINT=$(disk_fingerprint "${DISK}")
 
