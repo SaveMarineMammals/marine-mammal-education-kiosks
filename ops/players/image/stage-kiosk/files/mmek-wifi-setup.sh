@@ -80,6 +80,17 @@ trim_ws() {
   printf '%s' "${value}"
 }
 
+clear_console() {
+  # Never write clear sequences to stdout: ui_input/ui_password capture answers
+  # with command substitution.
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ -c /dev/tty ]]; then
+    clear >/dev/tty 2>/dev/null || printf '\033c' >/dev/tty || true
+  fi
+}
+
 prepare_console() {
   # Do not exec-redirect stdout/stderr. Callers capture ui_input/ui_password
   # with command substitution; sending those fds to /dev/tty drops the answer.
@@ -90,16 +101,31 @@ prepare_console() {
     export TERM=linux
   fi
   refresh_term_size
+  clear_console
+}
+
+term_size_looks_stale() {
+  # 32x16 Terminus on locked 1080p is about 33x120. A leftover small-font grid
+  # is much larger and would size dialogs past the visible screen.
+  (( TERM_ROWS > 40 || TERM_COLS > 160 ))
 }
 
 refresh_term_size() {
   local size=""
-  if [[ "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
-    size="$(stty size 2>/dev/null || true)"
-  fi
-  if [[ "${size}" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
-    TERM_ROWS="${BASH_REMATCH[1]}"
-    TERM_COLS="${BASH_REMATCH[2]}"
+  if [[ -n "${MMEK_TERM_ROWS:-}" && -n "${MMEK_TERM_COLS:-}" ]]; then
+    TERM_ROWS="${MMEK_TERM_ROWS}"
+    TERM_COLS="${MMEK_TERM_COLS}"
+  elif [[ "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+    if [[ -c /dev/tty ]]; then
+      size="$(stty size </dev/tty 2>/dev/null || true)"
+    fi
+    if [[ -z "${size}" ]]; then
+      size="$(stty size 2>/dev/null || true)"
+    fi
+    if [[ "${size}" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
+      TERM_ROWS="${BASH_REMATCH[1]}"
+      TERM_COLS="${BASH_REMATCH[2]}"
+    fi
   fi
   if (( TERM_ROWS < 12 )); then
     TERM_ROWS=12
@@ -109,17 +135,26 @@ refresh_term_size() {
   fi
 }
 
+screen_dialog_max() {
+  local max=$((TERM_ROWS - 2))
+  if (( max < 10 )); then
+    max=10
+  fi
+  printf '%s' "${max}"
+}
+
 dlg_height() {
   local want="$1"
-  local max=$((TERM_ROWS - 1))
-  if (( max < 8 )); then
-    max=8
-  fi
+  local max
+  max="$(screen_dialog_max)"
   if (( want > max )); then
     want="${max}"
   fi
   if (( want < 8 )); then
     want=8
+  fi
+  if (( want > max )); then
+    want="${max}"
   fi
   printf '%s' "${want}"
 }
@@ -136,15 +171,80 @@ dlg_width() {
   if (( want < 40 )); then
     want=40
   fi
+  if (( want > TERM_COLS - 2 && TERM_COLS > 2 )); then
+    want=$((TERM_COLS - 2))
+  fi
   printf '%s' "${want}"
 }
 
+prompt_line_count() {
+  local text="$1"
+  local lines=0
+  if [[ -z "${text}" ]]; then
+    printf '0'
+    return 0
+  fi
+  lines="$(printf '%s\n' "${text}" | wc -l | tr -d ' ')"
+  printf '%s' "${lines}"
+}
+
+menu_chrome() {
+  local prompt="$1"
+  local lines
+  lines="$(prompt_line_count "${prompt}")"
+  # Title sits on the border. Newt still needs prompt lines plus borders,
+  # padding, and the button row, or it hides the prompt and first items.
+  printf '%s' "$((lines + 7))"
+}
+
 menu_rows() {
-  local rows=$((TERM_ROWS - 8))
-  if (( rows < 6 )); then
-    rows=6
+  local item_count="${1:-0}"
+  local prompt="${2:-}"
+  local chrome max_dialog max_list rows
+  if [[ -z "${prompt}" ]]; then
+    prompt="Select the facility Wi-Fi network
+
+${KEY_HINT}"
+  fi
+  chrome="$(menu_chrome "${prompt}")"
+  max_dialog="$(screen_dialog_max)"
+  max_list=$((max_dialog - chrome))
+  if (( max_list < 3 )); then
+    max_list=3
+  fi
+  rows="${item_count}"
+  if (( rows < 1 )); then
+    rows=1
+  fi
+  if (( rows > max_list )); then
+    rows="${max_list}"
   fi
   printf '%s' "${rows}"
+}
+
+menu_dialog_height() {
+  local item_count="${1:-0}"
+  local prompt="${2:-}"
+  local chrome list height max_dialog
+  if [[ -z "${prompt}" ]]; then
+    prompt="Select the facility Wi-Fi network
+
+${KEY_HINT}"
+  fi
+  chrome="$(menu_chrome "${prompt}")"
+  list="$(menu_rows "${item_count}" "${prompt}")"
+  height=$((list + chrome))
+  max_dialog="$(screen_dialog_max)"
+  if (( height > max_dialog )); then
+    height="${max_dialog}"
+  fi
+  if (( height < 10 )); then
+    height=10
+  fi
+  if (( height > max_dialog )); then
+    height="${max_dialog}"
+  fi
+  printf '%s' "${height}"
 }
 
 enlarge_console_font() {
@@ -169,6 +269,14 @@ enlarge_console_font() {
     setfont "${font}" >/dev/null 2>&1 || true
   fi
   refresh_term_size
+  if [[ -n "${font}" ]] && term_size_looks_stale; then
+    refresh_term_size
+  fi
+  if [[ -n "${font}" ]] && term_size_looks_stale; then
+    # Conservative large-font grid so the Wi-Fi menu still fits 1080p.
+    TERM_ROWS=24
+    TERM_COLS=80
+  fi
 }
 
 prompt_yes_no() {
@@ -486,20 +594,33 @@ choose_network() {
     prepare_console
     if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
       local args=()
+      local item_count=3
+      local menu_prompt=""
+      local menu_height=""
+      local menu_list=""
       args+=("H" "Enter a hidden network")
       idx=1
       while IFS=$'\t' read -r ssid signal security; do
         [[ -n "${ssid}" ]] || continue
         args+=("${idx}" "${ssid}  signal ${signal}  ${security:-open}")
         idx=$((idx + 1))
+        item_count=$((item_count + 1))
       done <<< "${scan}"
       args+=("R" "Rescan")
       args+=("X" "Exit setup")
+      menu_prompt="Select the facility Wi-Fi network
+
+${KEY_HINT}"
+      menu_list="$(menu_rows "${item_count}" "${menu_prompt}")"
+      if (( item_count > menu_list )); then
+        menu_prompt="${menu_prompt}
+Up/Down shows more networks."
+        menu_list="$(menu_rows "${item_count}" "${menu_prompt}")"
+      fi
+      menu_height="$(menu_dialog_height "${item_count}" "${menu_prompt}")"
       set +e
       choice="$(whiptail --title "MMEK kiosk setup" --ok-button "Select" --cancel-button "Back" \
-        --menu "Select the facility Wi-Fi network
-
-${KEY_HINT}" "$(dlg_height 22)" "$(dlg_width 78)" "$(menu_rows)" "${args[@]}" 3>&1 1>&2 2>&3)"
+        --menu "${menu_prompt}" "${menu_height}" "$(dlg_width 78)" "${menu_list}" "${args[@]}" 3>&1 1>&2 2>&3)"
       rc=$?
       set -e
       if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then

@@ -63,6 +63,7 @@ new_sandbox() {
   export MMEK_SETUP_TEST=1
   export MMEK_SETUP_FAST=1
   export MMEK_FAKE_WIFI_PASSWORD=secret
+  unset MMEK_TERM_ROWS MMEK_TERM_COLS
   mkdir -p "${MMEK_FAKE_STATE}" "${MMEK_RUN_DIR}"
   printf 'CMS_URL=https://cms.test\n' > "${MMEK_ENV_FILE}"
   printf 'CMS_URL=https://cms.test\nDISPLAY_GROUP=lobby\n' > "${MMEK_KIOSK_CONF}"
@@ -403,7 +404,126 @@ test_bash_syntax() {
   fi
 }
 
+last_menu_geometry() {
+  local log="$1"
+  grep '^menu-geometry ' "${log}" | tail -n 1
+}
+
+geometry_field() {
+  local line="$1" key="$2"
+  printf '%s\n' "${line}" | sed -n "s/.*${key}=\\([0-9][0-9]*\\).*/\\1/p"
+}
+
+test_menu_geometry_helpers() {
+  new_sandbox
+  export MMEK_TERM_ROWS=33
+  export MMEK_TERM_COLS=120
+  # shellcheck disable=SC1090
+  source "${SCRIPT}"
+  refresh_term_size
+  local prompt=$'Select the facility Wi-Fi network\n\nEnter = OK. Tab or arrows move. Esc goes back.'
+  local short_list long_list short_height long_height max_dialog
+  short_list="$(menu_rows 4 "${prompt}")"
+  short_height="$(menu_dialog_height 4 "${prompt}")"
+  long_list="$(menu_rows 30 "${prompt}")"
+  long_height="$(menu_dialog_height 30 "${prompt}")"
+  max_dialog="$(screen_dialog_max)"
+  assert_eq "${short_list}" "4" "short scan list height matches item count"
+  if (( short_height <= max_dialog && short_height < 33 )); then
+    pass "short scan dialog fits a 33-row console"
+  else
+    fail "short scan dialog height ${short_height} exceeds console"
+  fi
+  if (( long_list < 30 && long_list + 10 <= long_height && long_height <= max_dialog )); then
+    pass "long scan keeps a fitted scrolling viewport"
+  else
+    fail "long scan geometry list=${long_list} height=${long_height} max=${max_dialog}"
+  fi
+  cleanup_sandbox
+}
+
+test_menu_fits_large_font_console() {
+  new_sandbox
+  export MMEK_TERM_ROWS=33
+  export MMEK_TERM_COLS=120
+  local i
+  : > "${MMEK_FAKE_STATE}/scan.txt"
+  for i in $(seq 1 12); do
+    printf 'Net%02d:8%s:WPA2\n' "${i}" "${i}" >> "${MMEK_FAKE_STATE}/scan.txt"
+  done
+  queue DEFAULT 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "long scan happy path exits 0"
+  local log geom height width list
+  log="${MMEK_FAKE_STATE}/whiptail.log"
+  geom="$(last_menu_geometry "${log}")"
+  height="$(geometry_field "${geom}" height)"
+  width="$(geometry_field "${geom}" width)"
+  list="$(geometry_field "${geom}" list)"
+  if [[ -n "${height}" && -n "${list}" ]] && (( list + 10 <= height && height <= 31 && width <= 118 )); then
+    pass "33-row console menu list fits inside the dialog"
+  else
+    fail "33-row menu geometry '${geom}'"
+  fi
+  assert_contains "$(cat "${log}")" "Net01" "long scan still offers the first SSID"
+  assert_contains "$(cat "${log}")" "Net12" "long scan still offers the last SSID"
+  if (( list < 15 )); then
+    pass "long scan viewport is smaller than the item count"
+    assert_contains "$(cat "${log}")" "Up/Down shows more networks." "overflowing scan shows scroll hint"
+  else
+    pass "12-network scan fits a 33-row viewport without scrolling"
+  fi
+  cleanup_sandbox
+}
+
+test_short_scan_list_matches_items() {
+  new_sandbox
+  export MMEK_TERM_ROWS=33
+  export MMEK_TERM_COLS=120
+  queue DEFAULT 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "short scan happy path exits 0"
+  local geom list
+  geom="$(last_menu_geometry "${MMEK_FAKE_STATE}/whiptail.log")"
+  list="$(geometry_field "${geom}" list)"
+  # Hidden + one SSID + Rescan + Exit setup
+  assert_eq "${list}" "4" "short scan does not pad the list past the item count"
+  cleanup_sandbox
+}
+
+test_overflow_scan_scrolls() {
+  new_sandbox
+  export MMEK_TERM_ROWS=24
+  export MMEK_TERM_COLS=80
+  local i
+  : > "${MMEK_FAKE_STATE}/scan.txt"
+  for i in $(seq 1 20); do
+    printf 'Lab%02d:70:WPA2\n' "${i}" >> "${MMEK_FAKE_STATE}/scan.txt"
+  done
+  queue DEFAULT 1 NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "overflow scan happy path exits 0"
+  local log geom height list
+  log="${MMEK_FAKE_STATE}/whiptail.log"
+  geom="$(last_menu_geometry "${log}")"
+  height="$(geometry_field "${geom}" height)"
+  list="$(geometry_field "${geom}" list)"
+  if [[ -n "${height}" && -n "${list}" ]] && (( list < 23 && list + 10 <= height && height <= 22 )); then
+    pass "overflow scan uses a scrolling list that fits the dialog"
+  else
+    fail "overflow menu geometry '${geom}'"
+  fi
+  assert_contains "$(cat "${log}")" "Lab01" "overflow scan still offers the first SSID"
+  assert_contains "$(cat "${log}")" "Lab20" "overflow scan still offers the last SSID"
+  assert_contains "$(cat "${log}")" "Up/Down shows more networks." "overflow scan shows scroll hint"
+  cleanup_sandbox
+}
+
 test_bash_syntax
+test_menu_geometry_helpers
+test_menu_fits_large_font_console
+test_short_scan_list_matches_items
+test_overflow_scan_scrolls
 test_captured_default_country
 test_captured_password
 test_happy_whiptail_default_country

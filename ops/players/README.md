@@ -270,7 +270,8 @@ udisksctl power-off -b /dev/sdX
   the golden image and a clean apt graph after Arexibo install; **1.0.5+** for
   off-hours unattended reboot + admin-alert Lambda client; **1.0.6+** for the
   30-minute `sudo` timeout; **1.0.7+** for the login setup script; **1.0.8+** for
-  the setup country-code capture fix, KMS 1080p HDMI lock, and `mmek-hdmi-status`).
+  the setup country-code capture fix, KMS 1080p HDMI lock, and `mmek-hdmi-status`;
+  **1.0.9+** for a clean tty1 login prompt and a Wi-Fi menu that fits the console).
 3. Authorize the display in CMS; assign to a **display group** by location/role.
 4. Set display profile (resolution **1920×1080**, landscape, stats).
 5. Verify a known test layout plays offline after CMS cache (see runbook `offline-cache.md`).
