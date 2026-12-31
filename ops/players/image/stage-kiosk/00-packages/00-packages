@@ -8,6 +8,8 @@ libxcb-cursor0
 dbus-x11
 unattended-upgrades
 whiptail
+kbd
+console-setup-linux
 curl
 ca-certificates
 gnupg
