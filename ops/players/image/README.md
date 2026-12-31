@@ -67,7 +67,9 @@ chains are trusted via Pi `ca-certificates`.
 - `sudo` needs the `mmek` password, and asks again after **30 minutes** without use
   (recipe **1.0.6+**, set in `stage-kiosk/03-kiosk-system`)
 - Login setup script `mmek-wifi-setup` owns Wi-Fi and the console; first boot
-  logs only to `/var/log/mmek/first-boot-kiosk.log` (recipe **1.0.7+**)
+  logs only to `/var/log/mmek/first-boot-kiosk.log` (recipe **1.0.7+**). Setup
+  uses a larger console font, keyboard confirm/back, a first-pass Wi-Fi scan
+  with a hidden-SSID choice, and a cleared password retry.
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).

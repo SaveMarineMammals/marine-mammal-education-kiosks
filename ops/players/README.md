@@ -248,8 +248,8 @@ udisksctl power-off -b /dev/sdX
 
 1. Insert the SD card, connect a USB keyboard, and power on.
 2. On the console, sign in as `mmek` and accept automatic setup
-   ([steps](../networking/README.md#player-setup-on-first-boot)). If setup was
-   skipped: `sudo mmek-wifi-setup`.
+   ([steps](../networking/README.md#player-setup-on-first-boot)). Use the USB
+   keyboard to confirm or go back. If setup was skipped: `sudo mmek-wifi-setup`.
 3. First-boot applies hostname, joins Tailscale (`tag:mmek-players`), writes
    Arexibo env, and starts the player after the setup screen finishes.
 4. Create a DHCP reservation for the Pi **Wi-Fi** MAC → hostname `kiosk-<location>-<nn>`.

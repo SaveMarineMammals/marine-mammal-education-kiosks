@@ -52,10 +52,15 @@ login, answer:
 Would you like to begin the automatic setup? [Y/n]
 ```
 
-Enter accepts **Y**. The script then asks for the `mmek` sudo password and walks
-through WLAN country (default `BZ`), a scan of nearby networks, the Wi-Fi
-password, and a confirmation screen. It then shows Tailscale and CMS progress
-and reminds you to **Authorise** the hostname in Xibo CMS **Displays**.
+Enter accepts **Y**. The script then asks for the `mmek` sudo password and
+switches the console to a larger font for the 70-inch panel. Use the USB
+keyboard: **Enter** confirms, **Tab** or arrows move, and **Esc** goes back or
+leaves. Follow WLAN country (default `BZ`). The first network screen scans
+nearby SSIDs and always offers **Enter a hidden network**. For a secured
+network, choose whether to show the password while typing, then confirm. If
+the join fails, the old password is cleared so the next try uses the new one.
+The script then shows Tailscale and CMS progress and reminds you to
+**Authorise** the hostname in Xibo CMS **Displays**.
 
 If another session is already running setup, the script warns and asks whether
 to start anyways. Enter leaves the first session running. A reboot clears that

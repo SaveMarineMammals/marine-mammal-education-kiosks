@@ -15,6 +15,14 @@ FIRST_BOOT_LOG="/var/log/mmek/first-boot-kiosk.log"
 DEFAULT_COUNTRY="BZ"
 ACCEPTED=0
 REGISTERED=0
+USE_WHIPTAIL=0
+TERM_ROWS=24
+TERM_COLS=80
+KEY_HINT="Enter = OK. Tab or arrows move. Esc goes back."
+SELECTED_SSID=""
+SELECTED_SECURITY=""
+SELECTED_HIDDEN=0
+SELECTED_EXIT=0
 
 usage() {
   echo "Usage: mmek-wifi-setup [--accepted]" >&2
@@ -30,7 +38,95 @@ while [[ $# -gt 0 ]]; do
 done
 
 have_whiptail() {
-  command -v whiptail >/dev/null 2>&1
+  command -v whiptail >/dev/null 2>&1 && [[ -c /dev/tty ]]
+}
+
+prepare_console() {
+  if [[ -c /dev/tty ]]; then
+    exec </dev/tty >/dev/tty 2>/dev/tty || true
+    stty sane </dev/tty >/dev/tty 2>/dev/tty || true
+  fi
+  if [[ -z "${TERM:-}" || "${TERM}" == "dumb" || "${TERM}" == "unknown" ]]; then
+    export TERM=linux
+  fi
+  refresh_term_size
+}
+
+refresh_term_size() {
+  local size=""
+  size="$(stty size 2>/dev/null || true)"
+  if [[ "${size}" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
+    TERM_ROWS="${BASH_REMATCH[1]}"
+    TERM_COLS="${BASH_REMATCH[2]}"
+  fi
+  if (( TERM_ROWS < 12 )); then
+    TERM_ROWS=12
+  fi
+  if (( TERM_COLS < 40 )); then
+    TERM_COLS=40
+  fi
+}
+
+dlg_height() {
+  local want="$1"
+  local max=$((TERM_ROWS - 1))
+  if (( max < 8 )); then
+    max=8
+  fi
+  if (( want > max )); then
+    want="${max}"
+  fi
+  if (( want < 8 )); then
+    want=8
+  fi
+  printf '%s' "${want}"
+}
+
+dlg_width() {
+  local want="$1"
+  local max=$((TERM_COLS - 2))
+  if (( max < 40 )); then
+    max=40
+  fi
+  if (( want > max )); then
+    want="${max}"
+  fi
+  if (( want < 40 )); then
+    want=40
+  fi
+  printf '%s' "${want}"
+}
+
+menu_rows() {
+  local rows=$((TERM_ROWS - 8))
+  if (( rows < 6 )); then
+    rows=6
+  fi
+  printf '%s' "${rows}"
+}
+
+enlarge_console_font() {
+  local font=""
+  local candidate
+  command -v setfont >/dev/null 2>&1 || return 0
+  for candidate in \
+    /usr/share/consolefonts/Lat15-Terminus32x16.psf.gz \
+    /usr/share/consolefonts/Uni2-Terminus32x16.psf.gz \
+    /usr/share/consolefonts/Lat2-Terminus32x16.psf.gz \
+    /usr/share/kbd/consolefonts/Lat15-Terminus32x16.psf.gz \
+    /usr/share/kbd/consolefonts/Uni2-Terminus32x16.psf.gz; do
+    if [[ -f "${candidate}" ]]; then
+      font="${candidate}"
+      break
+    fi
+  done
+  if [[ -z "${font}" ]]; then
+    font="$(find /usr/share/consolefonts /usr/share/kbd/consolefonts -name '*32x16*.psf*' 2>/dev/null | head -n 1 || true)"
+  fi
+  if [[ -n "${font}" ]]; then
+    setfont "${font}" >/dev/null 2>&1 || true
+  fi
+  refresh_term_size
 }
 
 prompt_yes_no() {
@@ -57,29 +153,63 @@ prompt_yes_no() {
   done
 }
 
+whiptail_failed() {
+  local rc="$1"
+  if [[ "${rc}" -eq 0 || "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+    return 1
+  fi
+  USE_WHIPTAIL=0
+  return 0
+}
+
 ui_msg() {
   local text="$1"
-  if have_whiptail; then
-    whiptail --title "MMEK kiosk setup" --msgbox "${text}" 20 78
-  else
-    printf '\n%s\n' "${text}"
-    printf 'Press Enter to continue. '
-    IFS= read -r _ || true
+  local rc=0
+  prepare_console
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    set +e
+    whiptail --title "MMEK kiosk setup" --ok-button "OK" \
+      --msgbox "${text}
+
+${KEY_HINT}" "$(dlg_height 20)" "$(dlg_width 78)"
+    rc=$?
+    set -e
+    if ! whiptail_failed "${rc}"; then
+      return 0
+    fi
   fi
+  printf '\n%s\n' "${text}"
+  printf 'Press Enter to continue. '
+  IFS= read -r _ || true
 }
 
 ui_input() {
   local prompt="$1"
   local default="${2:-}"
   local value=""
-  if have_whiptail; then
-    value="$(whiptail --title "MMEK kiosk setup" --inputbox "${prompt}" 12 78 "${default}" 3>&1 1>&2 2>&3)" || return 1
-  else
-    printf '%s [%s]: ' "${prompt}" "${default}"
-    IFS= read -r value || true
-    if [[ -z "${value}" ]]; then
-      value="${default}"
+  local rc=0
+  prepare_console
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    set +e
+    value="$(whiptail --title "MMEK kiosk setup" --ok-button "OK" --cancel-button "Cancel" \
+      --inputbox "${prompt}
+
+${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" "${default}" 3>&1 1>&2 2>&3)"
+    rc=$?
+    set -e
+    if [[ "${rc}" -eq 0 ]]; then
+      printf '%s' "${value}"
+      return 0
     fi
+    if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      return 1
+    fi
+    USE_WHIPTAIL=0
+  fi
+  printf '%s [%s]: ' "${prompt}" "${default}"
+  IFS= read -r value || true
+  if [[ -z "${value}" ]]; then
+    value="${default}"
   fi
   printf '%s' "${value}"
 }
@@ -87,23 +217,53 @@ ui_input() {
 ui_password() {
   local prompt="$1"
   local value=""
-  if have_whiptail; then
-    value="$(whiptail --title "MMEK kiosk setup" --passwordbox "${prompt}" 12 78 3>&1 1>&2 2>&3)" || return 1
-  else
-    printf '%s' "${prompt}"
-    IFS= read -r -s value || true
-    printf '\n'
+  local rc=0
+  prepare_console
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    set +e
+    value="$(whiptail --title "MMEK kiosk setup" --ok-button "OK" --cancel-button "Cancel" \
+      --passwordbox "${prompt}
+
+${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
+    rc=$?
+    set -e
+    if [[ "${rc}" -eq 0 ]]; then
+      printf '%s' "${value}"
+      return 0
+    fi
+    if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      return 1
+    fi
+    USE_WHIPTAIL=0
   fi
+  printf '%s' "${prompt}"
+  IFS= read -r -s value || true
+  printf '\n'
   printf '%s' "${value}"
 }
 
 ui_yesno() {
   local prompt="$1"
-  if have_whiptail; then
-    whiptail --title "MMEK kiosk setup" --yesno "${prompt}" 16 78
-    return $?
+  local default="${2:-Y}"
+  local rc=0
+  prepare_console
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    set +e
+    whiptail --title "MMEK kiosk setup" --yes-button "Yes" --no-button "No" \
+      --yesno "${prompt}
+
+${KEY_HINT}" "$(dlg_height 16)" "$(dlg_width 78)"
+    rc=$?
+    set -e
+    if [[ "${rc}" -eq 0 ]]; then
+      return 0
+    fi
+    if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      return 1
+    fi
+    USE_WHIPTAIL=0
   fi
-  prompt_yes_no "${prompt}" Y
+  prompt_yes_no "${prompt}" "${default}"
 }
 
 prune_dead_instances() {
@@ -196,6 +356,17 @@ wifi_connected() {
   [[ "${state}" == *connected* ]] && ip -4 route show default 2>/dev/null | grep -q .
 }
 
+wait_for_wlan() {
+  local _
+  for _ in $(seq 1 15); do
+    if nmcli -g GENERAL.DEVICE device show wlan0 >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
 apply_country() {
   local country="$1"
   if command -v raspi-config >/dev/null 2>&1; then
@@ -203,11 +374,10 @@ apply_country() {
   fi
   rfkill unblock wifi || true
   nmcli radio wifi on
+  wait_for_wlan || true
 }
 
-scan_networks() {
-  nmcli device wifi rescan >/dev/null 2>&1 || true
-  sleep 2
+list_networks() {
   nmcli -t -f SSID,SIGNAL,SECURITY device wifi list | awk -F: '
     $1 != "" {
       key=$1
@@ -225,12 +395,54 @@ scan_networks() {
   ' | sort -t $'\t' -k2,2nr
 }
 
-choose_network() {
-  local scan line ssid signal security idx choice hidden
-  while true; do
+scan_networks() {
+  nmcli device wifi rescan >/dev/null 2>&1 || true
+  sleep 2
+  list_networks || true
+}
+
+wait_for_scan() {
+  local scan=""
+  local _
+  wait_for_wlan || true
+  for _ in $(seq 1 8); do
     scan="$(scan_networks || true)"
-    if have_whiptail; then
+    if [[ -n "${scan}" ]]; then
+      printf '%s' "${scan}"
+      return 0
+    fi
+  done
+  printf '%s' "${scan}"
+}
+
+forget_wifi_ssid() {
+  local ssid="$1"
+  local name type current
+  nmcli device disconnect wlan0 >/dev/null 2>&1 || true
+  while IFS=: read -r name type; do
+    [[ "${type}" == "802-11-wireless" || "${type}" == "wifi" ]] || continue
+    current="$(nmcli -g 802-11-wireless.ssid connection show "${name}" 2>/dev/null || true)"
+    if [[ "${current}" == "${ssid}" || "${name}" == "${ssid}" ]]; then
+      nmcli connection delete "${name}" >/dev/null 2>&1 || true
+    fi
+  done < <(nmcli -t -f NAME,TYPE connection show 2>/dev/null || true)
+}
+
+choose_network() {
+  local scan line ssid signal security idx choice hidden first_pass="${1:-0}"
+  local rc=0
+  SELECTED_EXIT=0
+  while true; do
+    if [[ "${first_pass}" -eq 1 ]]; then
+      scan="$(wait_for_scan || true)"
+      first_pass=0
+    else
+      scan="$(scan_networks || true)"
+    fi
+    prepare_console
+    if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
       local args=()
+      args+=("H" "Enter a hidden network")
       idx=1
       while IFS=$'\t' read -r ssid signal security; do
         [[ -n "${ssid}" ]] || continue
@@ -238,11 +450,25 @@ choose_network() {
         idx=$((idx + 1))
       done <<< "${scan}"
       args+=("R" "Rescan")
-      args+=("H" "Hidden network")
-      choice="$(whiptail --title "MMEK kiosk setup" --menu "Select the facility Wi-Fi network" 22 78 12 "${args[@]}" 3>&1 1>&2 2>&3)" || return 1
+      args+=("X" "Exit setup")
+      set +e
+      choice="$(whiptail --title "MMEK kiosk setup" --ok-button "Select" --cancel-button "Back" \
+        --menu "Select the facility Wi-Fi network
+
+${KEY_HINT}" "$(dlg_height 22)" "$(dlg_width 78)" "$(menu_rows)" "${args[@]}" 3>&1 1>&2 2>&3)"
+      rc=$?
+      set -e
+      if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+        return 1
+      fi
+      if [[ "${rc}" -ne 0 ]]; then
+        USE_WHIPTAIL=0
+        continue
+      fi
     else
       echo
       echo "Available Wi-Fi networks:"
+      echo "  H) Enter a hidden network"
       idx=1
       while IFS=$'\t' read -r ssid signal security; do
         [[ -n "${ssid}" ]] || continue
@@ -250,12 +476,18 @@ choose_network() {
         idx=$((idx + 1))
       done <<< "${scan}"
       echo "  R) Rescan"
-      echo "  H) Hidden network"
+      echo "  X) Exit setup"
+      echo "  B) Back"
       printf 'Selection: '
       IFS= read -r choice || true
     fi
     case "${choice}" in
       R|r) continue ;;
+      B|b) return 1 ;;
+      X|x)
+        SELECTED_EXIT=1
+        return 1
+        ;;
       H|h)
         hidden="$(ui_input "Hidden SSID:")" || continue
         [[ -n "${hidden}" ]] || continue
@@ -278,16 +510,30 @@ choose_network() {
             idx=$((idx + 1))
           done <<< "${scan}"
         fi
-        ui_msg "Choose a listed number, Rescan, or Hidden network."
+        ui_msg "Choose a listed number, a hidden network, Rescan, Back, or Exit."
         ;;
     esac
   done
 }
 
+ask_wifi_password() {
+  local ssid="$1"
+  local show_password="$2"
+  local prompt="Password for ${ssid}:"
+  if [[ "${show_password}" -eq 1 ]]; then
+    ui_input "${prompt}"
+  else
+    ui_password "${prompt}"
+  fi
+}
+
 connect_wifi() {
-  local country ssid password security hidden confirm
+  local country ssid password security hidden confirm show_password password_display
   while true; do
-    country="$(ui_input "WLAN country code. Enter ? for examples." "${DEFAULT_COUNTRY}")" || exit 1
+    country="$(ui_input "WLAN country code. Enter ? for examples." "${DEFAULT_COUNTRY}")" || {
+      echo "Setup cancelled. Run sudo mmek-wifi-setup later if needed."
+      exit 1
+    }
     if [[ "${country}" == "?" ]]; then
       ui_msg "Use a two-letter ISO country code. Examples: BZ US GB MX GT HN SV CR PA"
       continue
@@ -298,57 +544,84 @@ connect_wifi() {
       continue
     fi
     apply_country "${country}"
-    SELECTED_SSID=""
-    SELECTED_SECURITY=""
-    SELECTED_HIDDEN=0
-    choose_network || continue
-    ssid="${SELECTED_SSID}"
-    security="${SELECTED_SECURITY}"
-    hidden="${SELECTED_HIDDEN}"
-    password=""
-    if [[ -n "${security}" && "${security}" != "--" ]]; then
-      password="$(ui_password "Password for ${ssid}:")" || continue
-    fi
-    confirm="Country: ${country}
-SSID: ${ssid}
-Security: ${security:-open}
-Password: $([[ -n "${password}" ]] && echo '********' || echo '(none)')
-
-Connect with these settings?"
-    if ! ui_yesno "${confirm}"; then
-      continue
-    fi
-    local cmd=(nmcli device wifi connect "${ssid}")
-    if [[ -n "${password}" ]]; then
-      cmd+=(password "${password}")
-    fi
-    if [[ "${hidden}" -eq 1 ]]; then
-      cmd+=(hidden yes)
-    fi
-    if ! "${cmd[@]}"; then
-      ui_msg "Could not join ${ssid}. Check the password and signal, then try again."
-      continue
-    fi
-    local ready=0
-    for _ in $(seq 1 30); do
-      if wifi_connected; then
-        ready=1
+    while true; do
+      SELECTED_SSID=""
+      SELECTED_SECURITY=""
+      SELECTED_HIDDEN=0
+      SELECTED_EXIT=0
+      if ! choose_network 1; then
+        if [[ "${SELECTED_EXIT}" -eq 1 ]]; then
+          echo "Setup stopped. Run sudo mmek-wifi-setup later if needed."
+          exit 0
+        fi
         break
       fi
-      sleep 2
-    done
-    if [[ "${ready}" -ne 1 ]]; then
-      ui_msg "Joined ${ssid}, but no default route appeared yet. Check DHCP and try again."
-      continue
-    fi
-    WLAN_IP="$(ip -4 -br addr show wlan0 | awk '{print $3}')"
-    WLAN_MAC="$(cat /sys/class/net/wlan0/address 2>/dev/null || true)"
-    ui_msg "Wi-Fi connected.
+      ssid="${SELECTED_SSID}"
+      security="${SELECTED_SECURITY}"
+      hidden="${SELECTED_HIDDEN}"
+      while true; do
+        password=""
+        show_password=0
+        if [[ -n "${security}" && "${security}" != "--" ]]; then
+          if ui_yesno "Show the Wi-Fi password while typing?" N; then
+            show_password=1
+          fi
+          password="$(ask_wifi_password "${ssid}" "${show_password}")" || break
+        fi
+        if [[ "${show_password}" -eq 1 && -n "${password}" ]]; then
+          password_display="${password}"
+        elif [[ -n "${password}" ]]; then
+          password_display="********"
+        else
+          password_display="(none)"
+        fi
+        confirm="Country: ${country}
+SSID: ${ssid}
+Security: ${security:-open}
+Password: ${password_display}
+
+Connect with these settings?"
+        if ! ui_yesno "${confirm}" Y; then
+          password=""
+          continue
+        fi
+        forget_wifi_ssid "${ssid}"
+        local cmd=(nmcli device wifi connect "${ssid}")
+        if [[ -n "${password}" ]]; then
+          cmd+=(password "${password}")
+        fi
+        if [[ "${hidden}" -eq 1 ]]; then
+          cmd+=(hidden yes)
+        fi
+        if ! "${cmd[@]}"; then
+          password=""
+          ui_msg "Could not join ${ssid}. The password was cleared. Check the password and signal, then try again."
+          continue
+        fi
+        local ready=0
+        for _ in $(seq 1 30); do
+          if wifi_connected; then
+            ready=1
+            break
+          fi
+          sleep 2
+        done
+        password=""
+        if [[ "${ready}" -ne 1 ]]; then
+          forget_wifi_ssid "${ssid}"
+          ui_msg "Joined ${ssid}, but no default route appeared yet. The password was cleared. Check DHCP and try again."
+          continue
+        fi
+        WLAN_IP="$(ip -4 -br addr show wlan0 | awk '{print $3}')"
+        WLAN_MAC="$(cat /sys/class/net/wlan0/address 2>/dev/null || true)"
+        ui_msg "Wi-Fi connected.
 Address: ${WLAN_IP:-unknown}
 wlan0 MAC: ${WLAN_MAC:-unknown}
 
 Reserve this MAC in DHCP after setup."
-    return 0
+        return 0
+      done
+    done
   done
 }
 
@@ -491,10 +764,12 @@ EOF
 
 # --- main -------------------------------------------------------------------
 
-if [[ ! -t 0 ]]; then
+if [[ ! -t 0 && ! -c /dev/tty ]]; then
   echo "mmek-wifi-setup needs an interactive console." >&2
   exit 1
 fi
+
+prepare_console
 
 if [[ "${ACCEPTED}" -eq 0 ]]; then
   echo
@@ -506,6 +781,12 @@ fi
 
 need_root
 trap cleanup EXIT
+
+prepare_console
+enlarge_console_font
+if have_whiptail; then
+  USE_WHIPTAIL=1
+fi
 
 install -d -m 0755 "${RUN_DIR}"
 if setup_is_running; then

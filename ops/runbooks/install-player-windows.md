@@ -132,9 +132,13 @@ Keys cannot be passed as options, because they would be saved in the command his
    already on the screen, press **Ctrl+Alt+F1** for a text sign-in.
 4. Sign in as `mmek` and answer **Y** to
    `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
-   password when sudo asks. Follow the prompts for WLAN country (default `BZ`),
-   the facility Wi-Fi network, and the password. Confirm the summary. The script
-   then shows Tailscale progress and reminds you to **Authorise** the hostname in
+   password when sudo asks. The setup screens use a larger console font. Press
+   **Enter** to confirm, **Tab** or arrows to move, and **Esc** to go back.
+   Follow the prompts for WLAN country (default `BZ`). The first network screen
+   scans nearby SSIDs and always offers a hidden network. You can show the Wi-Fi
+   password while typing. If the join fails, enter the password again; the old
+   value is cleared. Confirm the summary. The script then shows Tailscale
+   progress and reminds you to **Authorise** the hostname in
    Xibo CMS. Full notes:
    [`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
 5. If setup was skipped or stopped, run `sudo mmek-wifi-setup`. First boot logs
@@ -250,7 +254,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | Setup says it is already running | Answer **Y** to start anyways, or finish the other session |
 | Console says Wi-Fi is blocked by rfkill | Start `sudo mmek-wifi-setup` and set the WLAN country |
 | `wlan0` is unavailable or missing | Confirm `nmcli radio wifi` is `enabled`. If `wlan0` is missing, reseat power and check `rfkill list` |
-| Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. Rescan in the setup script |
+| Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. The setup script clears the failed password so you can type it again. Rescan or choose a hidden network if needed |
 | No answer on SSH | Check power, Wi-Fi association, and the IP address. Finish [section 4](#4-start-the-pi) first |
 | SSH permission denied | Use the key that matches `KIOSK_SSH_PUBKEY`, with `-IdentityFile` |
 | SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
