@@ -140,8 +140,12 @@ test_happy_whiptail_default_country() {
   happy_whiptail_queue
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "whiptail happy path exits 0"
+  if [[ "${SETUP_RC}" != "0" ]]; then
+    echo "whiptail happy path stderr:" >&2
+    printf '%s\n' "${SETUP_ERR}" >&2
+  fi
   assert_file "${MMEK_FAKE_STATE}/wifi-connected" "whiptail happy path connects Wi-Fi"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log")" "BZ" "default country BZ is applied"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null || true)" "BZ" "default country BZ is applied"
   assert_contains "${SETUP_OUT}" "Network setup looks good." "progress completes"
   assert_file "${MMEK_RUN_DIR}/setup-ui-complete" "setup UI releases the console"
   cleanup_sandbox
@@ -170,7 +174,7 @@ test_lowercase_country() {
   queue bz 1 NO secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "lowercase bz is accepted"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log")" "BZ" "lowercase bz is uppercased"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null || true)" "BZ" "lowercase bz is uppercased"
   cleanup_sandbox
 }
 
@@ -179,7 +183,7 @@ test_question_mark_examples() {
   queue '?' DEFAULT 1 NO secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "question mark then BZ succeeds"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "two-letter ISO country code" "question mark shows examples"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "two-letter ISO country code" "question mark shows examples"
   cleanup_sandbox
 }
 
@@ -207,7 +211,7 @@ test_show_password() {
   queue DEFAULT 1 YES secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "show-password path exits 0"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "--inputbox" "shown password uses inputbox"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "--inputbox" "shown password uses inputbox"
   cleanup_sandbox
 }
 
@@ -217,7 +221,7 @@ test_wifi_already_connected() {
   printf 'yes\n' > "${MMEK_FAKE_STATE}/default-route"
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "already-connected path exits 0"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "already connected" "already-connected skips country prompt"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "already connected" "already-connected skips country prompt"
   if grep -q 'do_wifi_country' "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null; then
     fail "already-connected should not set country"
   else
@@ -234,7 +238,7 @@ test_invalid_countries_retry() {
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "invalid countries retry then succeed"
   local hits
-  hits="$(grep -c 'Country must be two letters' "${MMEK_FAKE_STATE}/whiptail.log" || true)"
+  hits="$(grep -c 'Country must be two letters' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
   if (( hits >= 4 )); then
     pass "invalid country shows two-letter error"
   else
@@ -260,7 +264,7 @@ test_empty_scan_menu_and_exit() {
   assert_eq "${SETUP_RC}" "0" "exit from empty scan exits 0"
   assert_contains "${SETUP_OUT}" "Setup stopped" "exit setup is reported"
   local log
-  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log")"
+  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
   assert_contains "${log}" "Enter a hidden network" "empty scan still offers hidden network"
   assert_contains "${log}" "Rescan" "empty scan still offers Rescan"
   assert_contains "${log}" "Exit setup" "empty scan still offers Exit"
@@ -280,7 +284,7 @@ test_wrong_password_retry() {
   queue DEFAULT 1 NO wrong YES NO secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "wrong password retry succeeds"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "Could not join" "wrong password shows retry message"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "Could not join" "wrong password shows retry message"
   assert_eq "$(cat "${MMEK_FAKE_STATE}/last-password")" "secret" "retry uses the new password"
   cleanup_sandbox
 }
@@ -300,7 +304,7 @@ test_join_without_route() {
   run_setup whiptail
   unset MMEK_FAKE_NO_ROUTE
   assert_eq "${SETUP_RC}" "0" "missing default route retries then succeeds"
-  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log")" "no default route" "missing route shows error"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "no default route" "missing route shows error"
   cleanup_sandbox
 }
 
@@ -334,6 +338,9 @@ test_already_running_decline() {
 
 test_noninteractive_no_console() {
   new_sandbox
+  # Production still refuses a noninteractive launch. Test mode is allowed to
+  # continue without a TTY so GitHub Actions can drive the mocked happy paths.
+  unset MMEK_SETUP_TEST
   set +e
   # Drop the controlling terminal so /dev/tty is unavailable, matching a
   # noninteractive launch. timeout keeps a live console from hanging the suite.

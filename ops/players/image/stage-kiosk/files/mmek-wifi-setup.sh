@@ -821,8 +821,12 @@ main() {
   done
 
   if [[ ! -t 0 ]] && ! { [[ -c /dev/tty ]] && true </dev/tty; } 2>/dev/null; then
-    echo "mmek-wifi-setup needs an interactive console." >&2
-    exit 1
+    # Mocked tests run on GitHub Actions without a controlling terminal.
+    # Production still requires stdin or an openable /dev/tty.
+    if [[ "${MMEK_SETUP_TEST:-0}" != 1 ]]; then
+      echo "mmek-wifi-setup needs an interactive console." >&2
+      exit 1
+    fi
   fi
 
   prepare_console
