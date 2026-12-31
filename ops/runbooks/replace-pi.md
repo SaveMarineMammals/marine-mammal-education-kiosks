@@ -56,8 +56,9 @@ The card holds the keys in plain text until first boot. Treat it like a password
    to the **new** Pi **Wi-Fi** MAC after it joins the network.
 2. In the Tailscale admin console, remove or disable the old Pi's node if it
    still appears. MagicDNS matches the hostname.
-3. Boot the new Pi with a USB keyboard. Join facility Wi-Fi
-   ([commands](../networking/README.md#player-wi-fi-on-first-boot)). First boot
+3. Boot the new Pi with a USB keyboard. Sign in as `mmek` and complete automatic
+   setup, including facility Wi-Fi
+   ([steps](../networking/README.md#player-setup-on-first-boot)). First boot
    re-applies the hostname, joins Tailscale, and writes Arexibo env. The full
    start steps are in the install runbook for your computer, section 4.
 

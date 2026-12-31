@@ -29,6 +29,7 @@ REQUIRED_PATHS = (
 )
 OPTIONAL_PATHS = (
     "/usr/local/sbin/first-boot-kiosk.sh",
+    "/usr/local/sbin/mmek-wifi-setup",
     "/usr/local/sbin/mmek-kiosk-console-status",
     "/usr/local/sbin/mmek-arexibo-start",
     "/usr/local/sbin/mmek-select-kms-card.sh",

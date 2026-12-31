@@ -49,15 +49,16 @@ chains are trusted via Pi `ca-certificates`.
 - **Tailscale** via `stage-kiosk/04-tailscale` (pkgs.tailscale.com Debian suite; joins on
   first-boot as `tag:mmek-players` via `TS_AUTHKEY`)
 - `first-boot-kiosk.service` waits for D-Bus, reads `/boot/firmware/kiosk.conf` (CRLF-safe),
-  sets hostname, sets WLAN country `BZ`, waits for a network route so the operator
-  can join facility Wi-Fi on the console, joins Tailscale, writes `/etc/mmek/arexibo.env`,
-  optional `/etc/mmek/alert.env` from `ALERT_*`, enables display + player +
-  post-update health units, strips secrets from bootfs, then queues those units
-  with `systemctl start --no-block` so they start after first boot exits. The tty1
-  login banner and `/etc/profile.d/mmek-kiosk-setup.sh` tell the operator the
-  kiosk is offline until Wi-Fi is joined. Facility SSID and password are
-  **not** stored in the image or in `kiosk.conf` — see
-  [`../../networking/README.md`](../../networking/README.md#player-wi-fi-on-first-boot)
+  sets hostname, waits for a network route created by `mmek-wifi-setup`, joins
+  Tailscale, writes `/etc/mmek/arexibo.env`, optional `/etc/mmek/alert.env` from
+  `ALERT_*`, enables display + player + post-update health units, strips secrets
+  from bootfs, then waits until the setup script releases the console before
+  queueing those units with `systemctl start --no-block`. The service logs to
+  `/var/log/mmek/first-boot-kiosk.log` and does not configure Wi-Fi or write setup
+  text to the screen. After login, `/etc/profile.d/mmek-kiosk-setup.sh` offers
+  automatic setup. Facility SSID and password are **not** stored in the image or
+  in `kiosk.conf` — see
+  [`../../networking/README.md`](../../networking/README.md#player-setup-on-first-boot)
 - Unattended security upgrades with automatic reboot at **02:00** local
   (`America/Belize`); Arexibo remains apt-held
 - HDMI / `xrandr` forced toward **1920×1080** (Glance & Match canvas)
@@ -65,6 +66,8 @@ chains are trusted via Pi `ca-certificates`.
   releases). How to connect: [Signing in to a kiosk](../README.md#signing-in-to-a-kiosk)
 - `sudo` needs the `mmek` password, and asks again after **30 minutes** without use
   (recipe **1.0.6+**, set in `stage-kiosk/03-kiosk-system`)
+- Login setup script `mmek-wifi-setup` owns Wi-Fi and the console; first boot
+  logs only to `/var/log/mmek/first-boot-kiosk.log` (recipe **1.0.7+**)
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).
@@ -85,8 +88,9 @@ non-t64 Trixie names) before `dpkg -i` so apt stays consistent for later stages
 (Tailscale, export-image). `apt-mark hold arexibo` keeps the pin from drifting.
 
 Kiosk image text files under `stage-kiosk/` must stay LF. Windows `core.autocrlf`
-must not rewrite `xinitrc`, `Xwrapper.config`, systemd units, or the other files
-copied into the golden image. `.gitattributes` sets those paths to `text eol=lf`.
+must not rewrite `xinitrc`, `Xwrapper.config`, systemd units, `mmek-wifi-setup`,
+or the other files copied into the golden image. `.gitattributes` sets those
+paths to `text eol=lf`.
 
 ## Download and flash
 

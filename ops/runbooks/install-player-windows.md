@@ -128,38 +128,24 @@ Keys cannot be passed as options, because they would be saved in the command his
 
 1. Insert the card into the Pi with the power off.
 2. Connect HDMI to the panel, the USB touch cable, and a USB keyboard.
-3. Connect the power. The login banner says the kiosk is not online yet. Sign in
-   at the kiosk as `mmek`; the shell prints the Wi-Fi commands. If the player is
+3. Connect the power. The login banner says to sign in as `mmek`. If the player is
    already on the screen, press **Ctrl+Alt+F1** for a text sign-in.
-4. Configure Wi-Fi. Raspberry Pi OS blocks the radio until the WLAN country is set.
-   Replace `<facility-ssid>` with the facility network name. `--ask` prompts for
-   the password so it is not saved in the command history.
+4. Sign in as `mmek` and answer **Y** to
+   `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
+   password when sudo asks. Follow the prompts for WLAN country (default `BZ`),
+   the facility Wi-Fi network, and the password. Confirm the summary. The script
+   then shows Tailscale progress and reminds you to **Authorise** the hostname in
+   Xibo CMS. Full notes:
+   [`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
+5. If setup was skipped or stopped, run `sudo mmek-wifi-setup`. First boot logs
+   stay off the screen:
 
    ```bash
-   sudo raspi-config nonint do_wifi_country BZ
-   sudo rfkill unblock wifi
-   sudo nmcli radio wifi on
-   nmcli device wifi rescan
-   nmcli device wifi list
-   sudo nmcli --ask device wifi connect '<facility-ssid>'
-   nmcli device status
-   ip -br addr show wlan0
-   cat /sys/class/net/wlan0/address
+   sudo cat /var/log/mmek/first-boot-kiosk.log
    ```
 
-   `wlan0` should show `connected` and a LAN address. Full notes:
-   [`../networking/README.md`](../networking/README.md#player-wi-fi-on-first-boot).
-5. Finish first boot if it stopped without a network. Newer images wait for Wi-Fi;
-   earlier images fail Tailscale until you connect and start the unit again:
-
-   ```bash
-   test -f /var/lib/mmek/first-boot-complete || sudo systemctl start first-boot-kiosk.service
-   sudo journalctl -u first-boot-kiosk -b --no-pager
-   ```
-
-   First boot sets the hostname, joins Tailscale, queues the player start, and
-   removes the keys from the card's boot partition. The login banner clears when
-   setup finishes.
+   First boot sets the hostname, joins Tailscale, starts the player after the
+   setup screen finishes, and removes the keys from the card's boot partition.
 6. In the facility router, **reserve the Wi-Fi IP address** for the `wlan0` MAC.
    Record the MAC address, IP address, hostname and location in the private
    inventory. Remove the USB keyboard.
@@ -260,13 +246,15 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 
 | Problem | What to do |
 | --- | --- |
-| Console says Wi-Fi is blocked by rfkill | Run the country and `rfkill` commands in [section 4](#4-start-the-pi) |
+| Login does not offer automatic setup | Run `sudo mmek-wifi-setup` |
+| Setup says it is already running | Answer **Y** to start anyways, or finish the other session |
+| Console says Wi-Fi is blocked by rfkill | Start `sudo mmek-wifi-setup` and set the WLAN country |
 | `wlan0` is unavailable or missing | Confirm `nmcli radio wifi` is `enabled`. If `wlan0` is missing, reseat power and check `rfkill list` |
-| Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. Scan again with `nmcli device wifi list` |
+| Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. Rescan in the setup script |
 | No answer on SSH | Check power, Wi-Fi association, and the IP address. Finish [section 4](#4-start-the-pi) first |
 | SSH permission denied | Use the key that matches `KIOSK_SSH_PUBKEY`, with `-IdentityFile` |
 | SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
-| First boot or Tailscale fails | Connect Wi-Fi, then `sudo systemctl start first-boot-kiosk`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `-ConfigOnly`. Details: `sudo journalctl -u first-boot-kiosk` on the Pi |
+| First boot or Tailscale fails | Finish Wi-Fi in `sudo mmek-wifi-setup`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `-ConfigOnly`. Details: `sudo cat /var/log/mmek/first-boot-kiosk.log` |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
 | Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
 | Black screen | Check the panel's input and the HDMI cable, then `sudo journalctl -u mmek-kiosk-display -u arexibo` on the Pi |
