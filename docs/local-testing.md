@@ -52,6 +52,7 @@ Kiosk first-boot setup (no Pi required; Git Bash or WSL on Windows):
 ```bash
 bash ops/players/image/tests/test_mmek_wifi_setup.sh
 bash ops/players/image/tests/test_mmek_layout_watchdog.sh
+bash ops/players/image/tests/test_mmek_console_artifacts.sh
 ```
 
 GitHub Actions runs the same suite on pull requests that touch the player image

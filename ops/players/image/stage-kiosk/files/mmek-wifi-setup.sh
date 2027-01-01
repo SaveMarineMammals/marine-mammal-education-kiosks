@@ -12,6 +12,9 @@ UI_DONE="${RUN_DIR}/setup-ui-complete"
 MARKER="${MMEK_MARKER:-/var/lib/mmek/first-boot-complete}"
 ENV_FILE="${MMEK_ENV_FILE:-/etc/mmek/arexibo.env}"
 FIRST_BOOT_LOG="${MMEK_FIRST_BOOT_LOG:-/var/log/mmek/first-boot-kiosk.log}"
+SETUP_LOG="${MMEK_SETUP_LOG:-/var/log/mmek/wifi-setup.log}"
+ARTIFACT_SCAN="${MMEK_CONSOLE_ARTIFACTS:-/usr/local/sbin/mmek-console-artifacts}"
+QUIET_CONSOLE="${MMEK_QUIET_CONSOLE:-/usr/local/sbin/mmek-quiet-console}"
 KIOSK_CONF="${MMEK_KIOSK_CONF:-/boot/firmware/kiosk.conf}"
 ISSUE_FILE="${MMEK_ISSUE_FILE:-/etc/issue}"
 WLAN_MAC_FILE="${MMEK_WLAN_MAC_FILE:-/sys/class/net/wlan0/address}"
@@ -28,6 +31,8 @@ SELECTED_SSID=""
 SELECTED_SECURITY=""
 SELECTED_HIDDEN=0
 SELECTED_EXIT=0
+WATCH_PID=""
+ARTIFACTS_SEEN=0
 
 usage() {
   echo "Usage: mmek-wifi-setup [--accepted]" >&2
@@ -125,6 +130,78 @@ restore_console_colors() {
   fi
   if [[ -c /dev/tty ]]; then
     printf '\033[0m' >/dev/tty || true
+  fi
+}
+
+setup_log() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  install -d -m 0750 "$(dirname "${SETUP_LOG}")" 2>/dev/null || true
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "${SETUP_LOG}" 2>/dev/null || true
+}
+
+run_logged() {
+  # Keep nmcli/raspi-config chatter off the HDMI setup screen.
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    "$@"
+    return
+  fi
+  install -d -m 0750 "$(dirname "${SETUP_LOG}")" 2>/dev/null || true
+  "$@" >> "${SETUP_LOG}" 2>&1
+}
+
+quiet_setup_console() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ "$(id -u)" -eq 0 && -x "${QUIET_CONSOLE}" ]]; then
+    "${QUIET_CONSOLE}" >/dev/null 2>&1 || true
+  fi
+}
+
+scan_console_artifacts() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ ! -x "${ARTIFACT_SCAN}" ]]; then
+    return 0
+  fi
+  if "${ARTIFACT_SCAN}" scan --log >/dev/null 2>&1; then
+    return 0
+  fi
+  ARTIFACTS_SEEN=1
+  return 1
+}
+
+repair_console_artifacts() {
+  # Interactive dialogs own the tty. Repaint only after they return.
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  scan_console_artifacts || true
+  if [[ "${ARTIFACTS_SEEN}" -eq 1 && "${USE_WHIPTAIL}" -eq 1 ]]; then
+    paint_setup_background
+    ARTIFACTS_SEEN=0
+  fi
+}
+
+start_artifact_watch() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ ! -x "${ARTIFACT_SCAN}" ]]; then
+    return 0
+  fi
+  "${ARTIFACT_SCAN}" watch --pid "$$" >/dev/null 2>&1 &
+  WATCH_PID=$!
+}
+
+stop_artifact_watch() {
+  if [[ -n "${WATCH_PID}" ]]; then
+    kill "${WATCH_PID}" >/dev/null 2>&1 || true
+    wait "${WATCH_PID}" 2>/dev/null || true
+    WATCH_PID=""
   fi
 }
 
@@ -366,6 +443,7 @@ ${KEY_HINT}" "$(dlg_height 20)" "$(dlg_width 78)"
     rc=$?
     set -e
     if ! whiptail_failed "${rc}"; then
+      repair_console_artifacts
       return 0
     fi
   fi
@@ -373,6 +451,7 @@ ${KEY_HINT}" "$(dlg_height 20)" "$(dlg_width 78)"
   printf 'Press Enter to continue. '
   local _unused=""
   read_console _unused
+  repair_console_artifacts
 }
 
 ui_input() {
@@ -390,10 +469,12 @@ ${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" "${default}" 3>&1 1>&2 2>&3)"
     rc=$?
     set -e
     if [[ "${rc}" -eq 0 ]]; then
+      repair_console_artifacts
       printf '%s' "${value}"
       return 0
     fi
     if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      repair_console_artifacts
       return 1
     fi
     USE_WHIPTAIL=0
@@ -404,6 +485,7 @@ ${KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" "${default}" 3>&1 1>&2 2>&3)"
   if [[ -z "${value}" ]]; then
     value="${default}"
   fi
+  repair_console_artifacts
   printf '%s' "${value}"
 }
 
@@ -421,10 +503,12 @@ ${PASSWORD_KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
     rc=$?
     set -e
     if [[ "${rc}" -eq 0 ]]; then
+      repair_console_artifacts
       printf '%s' "${value}"
       return 0
     fi
     if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      repair_console_artifacts
       return 1
     fi
     USE_WHIPTAIL=0
@@ -432,6 +516,7 @@ ${PASSWORD_KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
   printf '%s' "${prompt}" >&2
   read_console -s value
   printf '\n' >&2
+  repair_console_artifacts
   printf '%s' "${value}"
 }
 
@@ -449,6 +534,8 @@ ui_infobox() {
     rc=$?
     set -e
     if ! whiptail_failed "${rc}"; then
+      # Infobox returns immediately. Log artifacts, but do not repaint over it.
+      scan_console_artifacts || true
       return 0
     fi
   fi
@@ -620,11 +707,13 @@ ui_password_keys() {
     if [[ "${rc}" -ne 0 && -z "${ch}" ]]; then
       restore_password_tty
       password_ui $'\n'
+      repair_console_artifacts
       return 1
     fi
     if [[ -z "${ch}" || "${ch}" == $'\n' || "${ch}" == $'\r' ]]; then
       restore_password_tty
       password_ui $'\n'
+      repair_console_artifacts
       printf '%s' "${password}"
       return 0
     fi
@@ -650,6 +739,7 @@ ui_password_keys() {
       if [[ "${key}" == "esc" ]]; then
         restore_password_tty
         password_ui $'\n'
+        repair_console_artifacts
         return 1
       fi
       continue
@@ -683,14 +773,19 @@ ${KEY_HINT}" "$(dlg_height 16)" "$(dlg_width 78)"
     rc=$?
     set -e
     if [[ "${rc}" -eq 0 ]]; then
+      repair_console_artifacts
       return 0
     fi
     if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
+      repair_console_artifacts
       return 1
     fi
     USE_WHIPTAIL=0
   fi
-  prompt_yes_no "${prompt}" "${default}"
+  local answer_rc=0
+  prompt_yes_no "${prompt}" "${default}" || answer_rc=$?
+  repair_console_artifacts
+  return "${answer_rc}"
 }
 
 prune_dead_instances() {
@@ -743,6 +838,7 @@ unregister_instance() {
 }
 
 cleanup() {
+  stop_artifact_watch
   restore_password_tty
   restore_console_colors
   unregister_instance
@@ -801,10 +897,10 @@ wait_for_wlan() {
 apply_country() {
   local country="$1"
   if command -v raspi-config >/dev/null 2>&1; then
-    raspi-config nonint do_wifi_country "${country}"
+    run_logged raspi-config nonint do_wifi_country "${country}"
   fi
-  rfkill unblock wifi || true
-  nmcli radio wifi on
+  run_logged rfkill unblock wifi || true
+  run_logged nmcli radio wifi on
   wait_for_wlan || true
 }
 
@@ -902,6 +998,7 @@ Up/Down shows more networks."
         --menu "${menu_prompt}" "${menu_height}" "$(dlg_width 78)" "${menu_list}" "${args[@]}" 3>&1 1>&2 2>&3)"
       rc=$?
       set -e
+      repair_console_artifacts
       if [[ "${rc}" -eq 1 || "${rc}" -eq 255 ]]; then
         return 1
       fi
@@ -1050,7 +1147,7 @@ Connect with these settings?"
           cmd+=(hidden yes)
         fi
         ui_infobox "Connecting to ${ssid}..."
-        if ! "${cmd[@]}"; then
+        if ! run_logged "${cmd[@]}"; then
           password=""
           ui_msg "Could not join ${ssid}. The password was cleared. Check the password and signal, then try again."
           continue
@@ -1288,6 +1385,9 @@ main() {
   need_root
   trap cleanup EXIT
 
+  quiet_setup_console
+  start_artifact_watch
+  setup_log "setup UI started"
   enable_setup_ui
 
   install -d -m 0755 "${RUN_DIR}"
@@ -1295,6 +1395,7 @@ main() {
     if ! ui_yesno "Automatic setup is already running in another session. Start anyways?" N; then
       ui_msg "Leaving the other setup session running."
       REGISTERED=0
+      stop_artifact_watch
       trap - EXIT
       restore_console_colors
       exit 0

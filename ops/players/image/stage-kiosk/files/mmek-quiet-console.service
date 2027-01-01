@@ -1,0 +1,13 @@
+[Unit]
+Description=MMEK quiet HDMI console
+DefaultDependencies=no
+After=systemd-journald.service
+Before=sysinit.target getty.target first-boot-kiosk.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mmek-quiet-console
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

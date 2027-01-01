@@ -64,7 +64,10 @@ the new one. While Wi-Fi connects, the screen says it is connecting, then
 waiting for a network address. Tailscale and CMS progress, then player start,
 use the same wait dialogs. The script then reminds you to check the hostname
 in Xibo CMS **Displays**. A reflash of an already authorized hostname on
-recipe **1.0.10+** should reconnect.
+recipe **1.0.10+** should reconnect. Recipe **1.0.14+** keeps boot and service
+status lines off those blue setup screens. If a stray line still appears,
+`sudo mmek-console-artifacts` prints it and
+`/var/log/mmek/console-artifacts.log` keeps the hit.
 
 If another session is already running setup, the script warns and asks whether
 to start anyways. **No** leaves the first session running. A reboot clears that

@@ -1,1 +1,1 @@
-video=HDMI-A-1:1920x1080@60D video=HDMI-A-2:1920x1080@60D consoleblank=0 cloud-init=disabled loglevel=3
+video=HDMI-A-1:1920x1080@60D video=HDMI-A-2:1920x1080@60D consoleblank=0 cloud-init=disabled quiet loglevel=3 systemd.show_status=0
