@@ -56,12 +56,16 @@ case "${mode}" in
       YES|yes|Y|y|"") exit 0 ;;
       NO|no|N|n) exit 1 ;;
       CANCEL|cancel) exit 1 ;;
+      ESC|esc|ESCAPE|escape) exit 255 ;;
       *) exit 0 ;;
     esac
     ;;
   inputbox|passwordbox|menu)
     if [[ "${answer}" == "CANCEL" || "${answer}" == "cancel" ]]; then
       exit 1
+    fi
+    if [[ "${answer}" == "ESC" || "${answer}" == "esc" || "${answer}" == "ESCAPE" || "${answer}" == "escape" ]]; then
+      exit 255
     fi
     if [[ "${mode}" == "inputbox" && ( "${answer}" == "DEFAULT" || "${answer}" == "__DEFAULT__" ) ]]; then
       printf '%s' "${init}" >&2

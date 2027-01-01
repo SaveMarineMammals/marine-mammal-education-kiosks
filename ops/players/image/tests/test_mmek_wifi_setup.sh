@@ -64,6 +64,7 @@ new_sandbox() {
   export MMEK_SETUP_FAST=1
   export MMEK_FAKE_WIFI_PASSWORD=secret
   unset MMEK_TERM_ROWS MMEK_TERM_COLS MMEK_PASSWORD_KEYS
+  unset MMEK_FAKE_OPEN_SSID MMEK_FAKE_NO_ROUTE
   mkdir -p "${MMEK_FAKE_STATE}" "${MMEK_RUN_DIR}"
   printf 'CMS_URL=https://cms.test\n' > "${MMEK_ENV_FILE}"
   printf 'CMS_URL=https://cms.test\nDISPLAY_GROUP=lobby\n' > "${MMEK_KIOSK_CONF}"
@@ -350,6 +351,212 @@ test_back_from_network() {
   queue DEFAULT CANCEL DEFAULT 1 secret YES
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "back from network returns to country and succeeds"
+  local countries
+  countries="$(grep -c 'WLAN country code' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  if (( countries >= 2 )); then
+    pass "back from network shows the country prompt again"
+  else
+    fail "expected country prompt after network Back, got ${countries}"
+  fi
+  cleanup_sandbox
+}
+
+test_back_from_network_esc() {
+  new_sandbox
+  queue DEFAULT ESC DEFAULT 1 secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "Esc from network returns to country and succeeds"
+  local countries
+  countries="$(grep -c 'WLAN country code' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  if (( countries >= 2 )); then
+    pass "Esc from network shows the country prompt again"
+  else
+    fail "expected country prompt after network Esc, got ${countries}"
+  fi
+  cleanup_sandbox
+}
+
+test_cancel_hidden_ssid() {
+  new_sandbox
+  queue DEFAULT H CANCEL 1 secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "cancel hidden SSID returns to the network list"
+  local menus
+  menus="$(grep -c 'Select the facility Wi-Fi network' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  if (( menus >= 2 )); then
+    pass "cancel hidden SSID shows the network list again"
+  else
+    fail "expected network list after hidden SSID cancel, got ${menus}"
+  fi
+  cleanup_sandbox
+}
+
+test_cancel_password() {
+  new_sandbox
+  queue DEFAULT 1 CANCEL 1 secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "cancel password returns to the network list"
+  local menus passwords
+  menus="$(grep -c 'Select the facility Wi-Fi network' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  passwords="$(grep -c 'Password for FacilityWiFi' "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  if (( menus >= 2 )); then
+    pass "cancel password shows the network list again"
+  else
+    fail "expected network list after password cancel, got ${menus}"
+  fi
+  if (( passwords >= 2 )); then
+    pass "password is asked again after returning from cancel"
+  else
+    fail "expected password prompt after reselecting, got ${passwords}"
+  fi
+  cleanup_sandbox
+}
+
+test_password_esc_keys() {
+  new_sandbox
+  export MMEK_PASSWORD_KEYS=1
+  # shellcheck disable=SC1090
+  source "${SCRIPT}"
+  USE_WHIPTAIL=1
+  local password="" rc=0
+  set +e
+  password="$(printf '\033' | ui_password_keys "Password for FacilityWiFi:" 2>"${SANDBOX}/pw-esc.err")"
+  rc=$?
+  set -e
+  assert_eq "${rc}" "1" "Esc on the password screen goes back"
+  assert_eq "${password}" "" "Esc on the password screen returns no password"
+  unset MMEK_PASSWORD_KEYS
+  cleanup_sandbox
+}
+
+count_whiptail_matches() {
+  local needle="$1"
+  grep -c "${needle}" "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true
+}
+
+test_decline_open_confirm() {
+  new_sandbox
+  printf 'TindallMedia:82:--\n' > "${MMEK_FAKE_STATE}/scan.txt"
+  export MMEK_FAKE_OPEN_SSID=TindallMedia
+  queue DEFAULT 1 NO 1 YES
+  run_setup whiptail
+  unset MMEK_FAKE_OPEN_SSID
+  assert_eq "${SETUP_RC}" "0" "open-network confirm No then retry succeeds"
+  local menus confirms
+  menus="$(count_whiptail_matches 'Select the facility Wi-Fi network')"
+  confirms="$(count_whiptail_matches 'Connect with these settings')"
+  if (( menus >= 2 )); then
+    pass "open-network confirm No returns to the network list"
+  else
+    fail "open-network confirm No stayed on the summary, menus=${menus}"
+  fi
+  if (( confirms >= 2 )); then
+    pass "open-network confirm is shown again after reselecting"
+  else
+    fail "expected a second open-network confirm, got ${confirms}"
+  fi
+  assert_eq "$(cat "${MMEK_FAKE_STATE}/last-ssid")" "TindallMedia" "open-network retry uses the selected SSID"
+  cleanup_sandbox
+}
+
+test_esc_open_confirm() {
+  new_sandbox
+  printf 'TindallMedia:82:--\n' > "${MMEK_FAKE_STATE}/scan.txt"
+  export MMEK_FAKE_OPEN_SSID=TindallMedia
+  queue DEFAULT 1 ESC 1 YES
+  run_setup whiptail
+  unset MMEK_FAKE_OPEN_SSID
+  assert_eq "${SETUP_RC}" "0" "open-network confirm Esc then retry succeeds"
+  local menus
+  menus="$(count_whiptail_matches 'Select the facility Wi-Fi network')"
+  if (( menus >= 2 )); then
+    pass "open-network confirm Esc returns to the network list"
+  else
+    fail "open-network confirm Esc stayed on the summary, menus=${menus}"
+  fi
+  cleanup_sandbox
+}
+
+test_decline_secured_confirm() {
+  new_sandbox
+  queue DEFAULT 1 secret NO secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "secured confirm No then retry succeeds"
+  local menus passwords confirms
+  menus="$(count_whiptail_matches 'Select the facility Wi-Fi network')"
+  passwords="$(count_whiptail_matches 'Password for FacilityWiFi')"
+  confirms="$(count_whiptail_matches 'Connect with these settings')"
+  assert_eq "${menus}" "1" "secured confirm No stays off the network list"
+  if (( passwords >= 2 )); then
+    pass "secured confirm No returns to the password"
+  else
+    fail "expected password prompt after secured confirm No, got ${passwords}"
+  fi
+  if (( confirms >= 2 )); then
+    pass "secured confirm is shown again after the new password"
+  else
+    fail "expected a second secured confirm, got ${confirms}"
+  fi
+  cleanup_sandbox
+}
+
+test_esc_secured_confirm() {
+  new_sandbox
+  queue DEFAULT 1 secret ESC secret YES
+  run_setup whiptail
+  assert_eq "${SETUP_RC}" "0" "secured confirm Esc then retry succeeds"
+  local passwords
+  passwords="$(count_whiptail_matches 'Password for FacilityWiFi')"
+  if (( passwords >= 2 )); then
+    pass "secured confirm Esc returns to the password"
+  else
+    fail "expected password prompt after secured confirm Esc, got ${passwords}"
+  fi
+  cleanup_sandbox
+}
+
+test_line_back_from_network() {
+  new_sandbox
+  printf '\nB\n\n1\nsecret\n\n\n\n\n' | {
+    MMEK_SETUP_FORCE_WHIPTAIL=0 timeout 15 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+    echo $? > "${SANDBOX}/rc"
+  }
+  assert_eq "$(cat "${SANDBOX}/rc")" "0" "line-prompt Back from network succeeds"
+  local countries menus
+  countries="$(grep -c 'WLAN country code' "${SANDBOX}/stderr" 2>/dev/null || true)"
+  menus="$(grep -c 'Available Wi-Fi networks' "${SANDBOX}/stdout" 2>/dev/null || true)"
+  if (( countries >= 2 )); then
+    pass "line-prompt Back from network shows the country prompt again"
+  else
+    fail "expected country prompt after line-prompt Back, got ${countries}"
+  fi
+  if (( menus >= 2 )); then
+    pass "line-prompt Back from network shows the network list again"
+  else
+    fail "expected network list after line-prompt Back, got ${menus}"
+  fi
+  cleanup_sandbox
+}
+
+test_line_decline_open_confirm() {
+  new_sandbox
+  printf 'TindallMedia:82:--\n' > "${MMEK_FAKE_STATE}/scan.txt"
+  export MMEK_FAKE_OPEN_SSID=TindallMedia
+  printf '\n1\nn\n1\ny\n\n\n\n' | {
+    MMEK_SETUP_FORCE_WHIPTAIL=0 timeout 15 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+    echo $? > "${SANDBOX}/rc"
+  }
+  unset MMEK_FAKE_OPEN_SSID
+  assert_eq "$(cat "${SANDBOX}/rc")" "0" "line-prompt open confirm n then retry succeeds"
+  local menus
+  menus="$(grep -c 'Available Wi-Fi networks' "${SANDBOX}/stdout" 2>/dev/null || true)"
+  if (( menus >= 2 )); then
+    pass "line-prompt open confirm n returns to the network list"
+  else
+    fail "line-prompt open confirm n stayed on the summary, menus=${menus}"
+    echo "line-prompt stdout:" >&2
+    cat "${SANDBOX}/stdout" >&2 || true
+  fi
   cleanup_sandbox
 }
 
@@ -364,11 +571,7 @@ test_wrong_password_retry() {
 }
 
 test_decline_confirm() {
-  new_sandbox
-  queue DEFAULT 1 secret NO secret YES
-  run_setup whiptail
-  assert_eq "${SETUP_RC}" "0" "decline confirm then retry succeeds"
-  cleanup_sandbox
+  test_decline_secured_confirm
 }
 
 test_join_without_route() {
@@ -627,8 +830,17 @@ test_invalid_countries_retry
 test_cancel_country
 test_empty_scan_menu_and_exit
 test_back_from_network
+test_back_from_network_esc
+test_cancel_hidden_ssid
+test_cancel_password
+test_password_esc_keys
 test_wrong_password_retry
 test_decline_confirm
+test_decline_open_confirm
+test_esc_open_confirm
+test_esc_secured_confirm
+test_line_back_from_network
+test_line_decline_open_confirm
 test_join_without_route
 test_skip_setup
 test_skip_setup_whiptail

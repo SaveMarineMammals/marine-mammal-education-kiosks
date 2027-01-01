@@ -47,7 +47,7 @@ for a network route, then joins Tailscale.
 
 Use a USB keyboard. The tty1 login banner says to sign in as `mmek`. After
 login, setup uses a larger console font and the same blue dialogs throughout
-(recipe **1.0.11+**). Choose **Yes** on **Would you like to begin the automatic
+(recipe **1.0.11+**; confirm-summary back is recipe **1.0.12+**). Choose **Yes** on **Would you like to begin the automatic
 setup?** The script then asks for the `mmek` sudo password. Use the USB
 keyboard: **Enter** confirms, **Tab** or arrows move, and **Esc** goes back or
 leaves. Follow WLAN country (default `BZ`; Enter accepts `BZ`). After the
@@ -57,7 +57,9 @@ offers **Enter a hidden network**. When more networks are in range than fit on
 the screen, **Up/Down** scrolls the list. For a secured network, type the
 password masked on the same blue screen. **Enter** submits it. **F2** shows or
 hides the password on that same screen. The confirm summary always masks the
-password. If the join fails, the old password is cleared so the next try uses
+password. **No** or **Esc** on that summary goes back one step: a secured
+network returns to the password, and an open network returns to the Wi-Fi list.
+If the join fails, the old password is cleared so the next try uses
 the new one. While Wi-Fi connects, the screen says it is connecting, then
 waiting for a network address. Tailscale and CMS progress, then player start,
 use the same wait dialogs. The script then reminds you to check the hostname
