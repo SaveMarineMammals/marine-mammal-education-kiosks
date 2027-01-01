@@ -91,7 +91,7 @@ chmod 0644 /etc/systemd/system/getty@tty1.service.d/mmek-quiet-console.conf
 systemctl enable first-boot-kiosk.service
 systemctl enable mmek-hdmi-status.service
 # Display + arexibo are enabled by first-boot after kiosk.conf is present.
-systemctl disable arexibo.service mmek-kiosk-display.service 2>/dev/null || true
+systemctl disable arexibo.service mmek-kiosk-display.service mmek-layout-watchdog.service 2>/dev/null || true
 # Health runs after first-boot enables the player stack; enable unit now.
 systemctl enable mmek-post-update-health.service 2>/dev/null || true
 

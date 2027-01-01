@@ -37,6 +37,8 @@ OPTIONAL_PATHS = (
     "/usr/local/sbin/mmek-admin-alert",
     "/usr/local/sbin/mmek-post-update-health",
     "/usr/local/sbin/mmek-hdmi-status",
+    "/usr/local/sbin/mmek-layout-watchdog",
+    "/etc/systemd/system/mmek-layout-watchdog.service",
     "/etc/systemd/system/mmek-post-update-health.service",
     "/etc/systemd/system/mmek-hdmi-status.service",
     "/etc/systemd/system/mmek-admin-alert@.service",

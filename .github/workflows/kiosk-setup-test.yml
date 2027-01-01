@@ -21,8 +21,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Syntax-check setup script
-        run: bash -n ops/players/image/stage-kiosk/files/mmek-wifi-setup.sh
+      - name: Syntax-check setup and watchdog scripts
+        run: |
+          bash -n ops/players/image/stage-kiosk/files/mmek-wifi-setup.sh
+          bash -n ops/players/image/stage-kiosk/files/mmek-layout-watchdog.sh
 
       - name: Run mocked setup tests
         run: bash ops/players/image/tests/test_mmek_wifi_setup.sh
+
+      - name: Run layout-load watchdog tests
+        run: bash ops/players/image/tests/test_mmek_layout_watchdog.sh

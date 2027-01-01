@@ -269,7 +269,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | First boot or Tailscale fails | Finish Wi-Fi in `sudo mmek-wifi-setup`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `-ConfigOnly`. Details: `sudo cat /var/log/mmek/first-boot-kiosk.log` |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
 | Display is missing from CMS | Usually a wrong CMS key, such as the kiosk password pasted at the CMS key prompt. Check with `check-kiosk.ps1`. If **CMS server key accepted** fails, write the card again with `-ConfigOnly` only if the Pi has not booted; otherwise flash again with the CMS key from Xibo Settings |
-| Black screen | Unplug and replug HDMI if needed to restore the console, then run `sudo mmek-hdmi-status` and read `/var/log/mmek/hdmi-status.log`. Also check the HDMI cable and `sudo journalctl -u mmek-kiosk-display -u arexibo` |
+| Black screen | Unplug and replug HDMI if needed to restore the console, then run `sudo mmek-hdmi-status` and read `/var/log/mmek/hdmi-status.log`. Also check the HDMI cable and `sudo journalctl -u mmek-kiosk-display -u arexibo -u mmek-layout-watchdog`. If the journal shows `layout N initialized` with no matching `page finished loading`, Arexibo stalled the layout paint; recipe **1.0.13+** restarts the player automatically. |
 
 ## Related
 

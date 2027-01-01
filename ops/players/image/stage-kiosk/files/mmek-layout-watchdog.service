@@ -1,0 +1,14 @@
+[Unit]
+Description=MMEK Arexibo layout-load watchdog
+Documentation=https://github.com/SaveMarineMammals/marine-mammal-education-kiosks/blob/main/ops/players/image/README.md
+After=arexibo.service
+Wants=arexibo.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/mmek-layout-watchdog
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
