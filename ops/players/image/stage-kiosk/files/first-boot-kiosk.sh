@@ -19,6 +19,10 @@ log() {
   echo "first-boot-kiosk: $*"
 }
 
+if [[ -x /usr/local/sbin/mmek-quiet-console ]]; then
+  /usr/local/sbin/mmek-quiet-console || true
+fi
+
 if [[ -f "${MARKER}" ]]; then
   exit 0
 fi

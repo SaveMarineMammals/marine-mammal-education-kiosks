@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "ops/players/image/**"
+      - "ops/players/scripts/check-kiosk.sh"
+      - "ops/players/scripts/check-kiosk.ps1"
       - "ops/networking/README.md"
       - "docs/local-testing.md"
       - ".github/workflows/kiosk-setup-test.yml"
@@ -25,9 +27,14 @@ jobs:
         run: |
           bash -n ops/players/image/stage-kiosk/files/mmek-wifi-setup.sh
           bash -n ops/players/image/stage-kiosk/files/mmek-layout-watchdog.sh
+          bash -n ops/players/image/stage-kiosk/files/mmek-quiet-console.sh
+          bash -n ops/players/image/stage-kiosk/files/mmek-console-artifacts.sh
 
       - name: Run mocked setup tests
         run: bash ops/players/image/tests/test_mmek_wifi_setup.sh
 
       - name: Run layout-load watchdog tests
         run: bash ops/players/image/tests/test_mmek_layout_watchdog.sh
+
+      - name: Run console artifact tests
+        run: bash ops/players/image/tests/test_mmek_console_artifacts.sh

@@ -59,7 +59,9 @@ if [[ -n "${BOOT_CMDLINE}" ]]; then
     'video=HDMI-A-2:1920x1080@60D' \
     'consoleblank=0' \
     'cloud-init=disabled' \
-    'loglevel=3'; do
+    'quiet' \
+    'loglevel=3' \
+    'systemd.show_status=0'; do
     if [[ " ${cmdline} " != *" ${token} "* ]]; then
       cmdline="${token} ${cmdline}"
     fi
@@ -81,13 +83,15 @@ chmod 0644 /etc/cloud/cloud-init.disabled
 
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 # Keep tty1 available for recovery; graphical session uses vt7 via xinit.
-# Quiet late kernel messages so they stay in the journal, not on the login line.
+# Quiet late kernel and systemd status so they stay in the journal, not on the
+# login line or the first-boot setup dialogs.
 cat >/etc/systemd/system/getty@tty1.service.d/mmek-quiet-console.conf <<'EOF'
 [Service]
-ExecStartPre=-/usr/bin/dmesg -n 1
+ExecStartPre=-/usr/local/sbin/mmek-quiet-console
 EOF
 chmod 0644 /etc/systemd/system/getty@tty1.service.d/mmek-quiet-console.conf
 
+systemctl enable mmek-quiet-console.service
 systemctl enable first-boot-kiosk.service
 systemctl enable mmek-hdmi-status.service
 # Display + arexibo are enabled by first-boot after kiosk.conf is present.

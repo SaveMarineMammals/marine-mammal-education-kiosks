@@ -65,7 +65,20 @@ echo arexibo=$(systemctl is-active arexibo.service)
 echo display=$(systemctl is-active mmek-kiosk-display.service)
 echo tailscale=$(tailscale ip -4 2>/dev/null)
 set -- $(getent hosts '"${CMS_HOST}"'); echo cms=$1
-echo cmskey=$(journalctl -u arexibo.service -b --no-pager 2>/dev/null | grep -F -e match -e authorized | tail -n 1 | grep -F -q match && echo rejected || echo ok)'
+echo cmskey=$(journalctl -u arexibo.service -b --no-pager 2>/dev/null | grep -F -e match -e authorized | tail -n 1 | grep -F -q match && echo rejected || echo ok)
+recipe=$(tr -d "\r\n" </etc/mmek/image-recipe-version 2>/dev/null || true)
+echo recipe=$recipe
+base=${recipe%%-*}
+quiet=skip
+case $base in
+  1.0.1[4-9]|1.0.[2-9][0-9]|1.[1-9]*|[2-9]*)
+    quiet=no
+    if grep -Eq "systemd\\.show_status=(0|false|no|off)" /proc/cmdline 2>/dev/null; then quiet=yes
+    elif grep -q "^ShowStatus=no" /etc/systemd/system.conf.d/10-mmek-quiet-console.conf 2>/dev/null; then quiet=yes
+    fi
+    ;;
+esac
+echo quiet=$quiet'
 
 ssh_args=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new)
 if [[ -n "${IDENTITY_FILE}" ]]; then ssh_args+=(-i "${IDENTITY_FILE}"); fi
@@ -112,6 +125,9 @@ while true; do
     record 'Tailscale address' "${values[tailscale]:-}" is_tailscale_address "${values[tailscale]:-}"
     record 'CMS name resolves over Tailscale' "${values[cms]:-}" is_tailscale_address "${values[cms]:-}"
     record 'CMS server key accepted' "${values[cmskey]:-}" test "${values[cmskey]:-}" = ok
+    if [[ "${values[quiet]:-skip}" != skip ]]; then
+      record 'Console status silenced' "${values[quiet]:-}" test "${values[quiet]:-}" = yes
+    fi
     if ((failed == 0)); then break; fi
   fi
   if ((SECONDS >= deadline)); then break; fi

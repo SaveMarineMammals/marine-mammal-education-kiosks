@@ -66,6 +66,8 @@ chains are trusted via Pi `ca-certificates`.
 - HDMI locked to **1920×1080@60** for Glance & Match: firmware `hdmi_*` for the
   early console, plus KMS `video=HDMI-A-1:1920x1080@60D` and
   `video=HDMI-A-2:1920x1080@60D` on `cmdline.txt` (recipe **1.0.8+**).
+  Recipe **1.0.14+** also adds `quiet`, `loglevel=3`, and `systemd.show_status=0`
+  so boot and service status stay off the panel.
   `sudo mmek-hdmi-status` prints connector, mode, and EDID details
 - SSH as `mmek`, **key only** when the `KIOSK_SSH_PUBKEY` secret is set (required for
   releases). How to connect: [Signing in to a kiosk](../README.md#signing-in-to-a-kiosk)
@@ -91,9 +93,16 @@ chains are trusted via Pi `ca-certificates`.
   has no hang watchdog, so a stalled Qt WebEngine load leaves a black panel.
   If `layout N initialized` is not followed by `page finished loading` for that
   layout within 25 seconds, the watchdog restarts `arexibo.service` (rate-limited).
-  Mocked setup and watchdog tests:
-  `bash ops/players/image/tests/test_mmek_wifi_setup.sh` and
-  `bash ops/players/image/tests/test_mmek_layout_watchdog.sh`
+  Recipe **1.0.14+** keeps systemd and kernel status off the HDMI console
+  (`quiet`, `systemd.show_status=0`, and `ShowStatus=no`) so lines such as
+  `[ OK ] Finished dpkg-db-backup.service` cannot paint over the setup dialogs.
+  Setup logs `nmcli` and `raspi-config` output to `/var/log/mmek/wifi-setup.log`,
+  watches the text console for stray status lines, and records any hits in
+  `/var/log/mmek/console-artifacts.log`. `sudo mmek-console-artifacts` scans the
+  current console. Mocked setup, watchdog, and console-artifact tests:
+  `bash ops/players/image/tests/test_mmek_wifi_setup.sh`,
+  `bash ops/players/image/tests/test_mmek_layout_watchdog.sh`, and
+  `bash ops/players/image/tests/test_mmek_console_artifacts.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).

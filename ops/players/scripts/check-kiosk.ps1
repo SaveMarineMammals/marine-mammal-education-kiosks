@@ -42,6 +42,12 @@ $remote = @(
     'echo tailscale=$(tailscale ip -4 2>/dev/null)'
     "set -- `$(getent hosts $CmsHost); echo cms=`$1"
     'echo cmskey=$(journalctl -u arexibo.service -b --no-pager 2>/dev/null | grep -F -e match -e authorized | tail -n 1 | grep -F -q match && echo rejected || echo ok)'
+    'recipe=$(tr -d ''\r\n'' </etc/mmek/image-recipe-version 2>/dev/null || true)'
+    'echo recipe=$recipe'
+    'base=${recipe%%-*}'
+    'quiet=skip'
+    'case $base in 1.0.1[4-9]|1.0.[2-9][0-9]|1.[1-9]*|[2-9]*) quiet=no; if grep -Eq systemd\\.show_status=0 /proc/cmdline 2>/dev/null; then quiet=yes; elif grep -q ^ShowStatus=no /etc/systemd/system.conf.d/10-mmek-quiet-console.conf 2>/dev/null; then quiet=yes; fi ;; esac'
+    'echo quiet=$quiet'
 ) -join '; '
 
 $sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=accept-new')
@@ -71,6 +77,9 @@ while ($true) {
             @('CMS name resolves over Tailscale', (Test-TailscaleAddress $v.cms), $v.cms),
             @('CMS server key accepted', ($v.cmskey -eq 'ok'), $(if ($v.cmskey -eq 'rejected') { 'rejected; use the CMS key from Xibo Settings' } else { $v.cmskey }))
         )
+        if ($v.quiet -and $v.quiet -ne 'skip') {
+            $checks += ,@('Console status silenced', ($v.quiet -eq 'yes'), $v.quiet)
+        }
         if (-not ($checks | Where-Object { -not $_[1] })) { break }
     }
     if ((Get-Date) -ge $deadline) { break }
