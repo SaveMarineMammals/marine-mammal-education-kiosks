@@ -128,7 +128,7 @@ chown -R kiosk:kiosk /var/lib/arexibo
 install -d -m 0755 /home/kiosk/.cache
 chown -R kiosk:kiosk /home/kiosk
 
-systemctl enable mmek-kiosk-display.service arexibo.service mmek-post-update-health.service || true
+systemctl enable mmek-kiosk-display.service arexibo.service mmek-layout-watchdog.service mmek-post-update-health.service || true
 
 install -d -m 0755 "${MARKER_DIR}"
 {
@@ -166,6 +166,6 @@ done
 
 # Display/Arexibo/health are ordered After= this unit. A blocking start deadlocks
 # until TimeoutStartSec. Queue the jobs and let systemd run them after we exit.
-systemctl start --no-block mmek-kiosk-display.service arexibo.service mmek-post-update-health.service || true
+systemctl start --no-block mmek-kiosk-display.service arexibo.service mmek-layout-watchdog.service mmek-post-update-health.service || true
 
 log "configured ${HOSTNAME}"

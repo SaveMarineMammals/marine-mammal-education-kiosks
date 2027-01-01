@@ -276,7 +276,8 @@ udisksctl power-off -b /dev/sdX
   **1.0.9+** for a clean tty1 login prompt and a Wi-Fi menu that fits the console;
   **1.0.10+** for a hostname hardware key so a reflash reconnects the CMS display;
   **1.0.11+** for first-boot setup screens that stay on the same blue dialogs;
-  **1.0.12+** so **No** or **Esc** on the Wi-Fi confirm summary goes back).
+  **1.0.12+** so **No** or **Esc** on the Wi-Fi confirm summary goes back;
+  **1.0.13+** restarts Arexibo if a layout load stalls and leaves the panel blank).
 3. Authorize the display in CMS; assign to a **display group** by location/role.
 4. Set display profile (resolution **1920×1080**, landscape, stats).
 5. Verify a known test layout plays offline after CMS cache (see runbook `offline-cache.md`).

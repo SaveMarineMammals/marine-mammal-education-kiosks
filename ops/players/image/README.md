@@ -53,7 +53,7 @@ chains are trusted via Pi `ca-certificates`.
 - `first-boot-kiosk.service` waits for D-Bus, reads `/boot/firmware/kiosk.conf` (CRLF-safe),
   sets hostname, waits for a network route created by `mmek-wifi-setup`, joins
   Tailscale, writes `/etc/mmek/arexibo.env`, optional `/etc/mmek/alert.env` from
-  `ALERT_*`, enables display + player + post-update health units, strips secrets
+  `ALERT_*`, enables display + player + layout watchdog + post-update health units, strips secrets
   from bootfs, then waits until the setup script releases the console before
   queueing those units with `systemctl start --no-block`. The service logs to
   `/var/log/mmek/first-boot-kiosk.log` and does not configure Wi-Fi or write setup
@@ -86,8 +86,14 @@ chains are trusted via Pi `ca-certificates`.
   blue dialogs from the begin-setup question through player start, using wait
   popups for scan, connect, Tailscale/CMS, and player start. Recipe **1.0.12+**
   sends **No** or **Esc** on the Wi-Fi confirm summary back to the password or
-  the network list. Mocked setup tests:
-  `bash ops/players/image/tests/test_mmek_wifi_setup.sh`
+  the network list. Recipe **1.0.13+** runs `mmek-layout-watchdog`: Arexibo 0.6.5
+  hides every widget until the layout page finishes loading, and the main view
+  has no hang watchdog, so a stalled Qt WebEngine load leaves a black panel.
+  If `layout N initialized` is not followed by `page finished loading` for that
+  layout within 25 seconds, the watchdog restarts `arexibo.service` (rate-limited).
+  Mocked setup and watchdog tests:
+  `bash ops/players/image/tests/test_mmek_wifi_setup.sh` and
+  `bash ops/players/image/tests/test_mmek_layout_watchdog.sh`
 
 CMS, Tailscale, and alert ingest credentials are **never** baked into the golden image.
 See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).
@@ -96,7 +102,7 @@ See [`ops/runbooks/security-patching.md`](../../runbooks/security-patching.md).
 
 | Pin | Source | Notes |
 | --- | --- | --- |
-| **0.6.5-1** (current) | [romoloman/arexibo](https://github.com/romoloman/arexibo) v0.6.5 | Validated on Trixie + system Qt **6.8.2**; XMR / Collect Now OK on soak |
+| **0.6.5-1** (current) | [romoloman/arexibo](https://github.com/romoloman/arexibo) v0.6.5 | Validated on Trixie + system Qt **6.8.2**; XMR / Collect Now OK on soak. Main layout view has no hang watchdog (added in 0.6.7); recipe **1.0.13+** recovers stalled loads with `mmek-layout-watchdog`. |
 | 0.6.6+ / 0.6.9 | same fork | Declares `libqt6*t64 (>= 6.10.2)`; Trixie has no installable Qt 6.10 stack → runtime symbol failures |
 | 0.4.1-1 | xiboplayer.org Debian trixie | Older; hit collect-path panic on soak |
 
