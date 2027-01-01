@@ -46,29 +46,26 @@ interactive setup script owns Wi-Fi and the console. The background
 for a network route, then joins Tailscale.
 
 Use a USB keyboard. The tty1 login banner says to sign in as `mmek`. After
-login, answer:
-
-```text
-Would you like to begin the automatic setup? [Y/n]
-```
-
-Enter accepts **Y**. The script then asks for the `mmek` sudo password and
-switches the console to a larger font for the 70-inch panel. Use the USB
+login, setup uses a larger console font and the same blue dialogs throughout
+(recipe **1.0.11+**). Choose **Yes** on **Would you like to begin the automatic
+setup?** The script then asks for the `mmek` sudo password. Use the USB
 keyboard: **Enter** confirms, **Tab** or arrows move, and **Esc** goes back or
 leaves. Follow WLAN country (default `BZ`; Enter accepts `BZ`). After the
 country is accepted, the screen says it is scanning for Wi-Fi networks, then
 opens the network list. Rescan shows the same scanning message. The list always
 offers **Enter a hidden network**. When more networks are in range than fit on
 the screen, **Up/Down** scrolls the list. For a secured network, type the
-password masked. **Enter** submits it. **F2** shows or hides the password on
-that same screen. The confirm summary always masks the password. If the join
-fails, the old password is cleared so the next try uses the new one.
-The script then shows Tailscale and CMS progress and reminds you to
-check the hostname in Xibo CMS **Displays**. A reflash of an already
-authorized hostname on recipe **1.0.10+** should reconnect.
+password masked on the same blue screen. **Enter** submits it. **F2** shows or
+hides the password on that same screen. The confirm summary always masks the
+password. If the join fails, the old password is cleared so the next try uses
+the new one. While Wi-Fi connects, the screen says it is connecting, then
+waiting for a network address. Tailscale and CMS progress, then player start,
+use the same wait dialogs. The script then reminds you to check the hostname
+in Xibo CMS **Displays**. A reflash of an already authorized hostname on
+recipe **1.0.10+** should reconnect.
 
 If another session is already running setup, the script warns and asks whether
-to start anyways. Enter leaves the first session running. A reboot clears that
+to start anyways. **No** leaves the first session running. A reboot clears that
 lock.
 
 The facility SSID and password come from the team password manager. Do not put

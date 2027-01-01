@@ -41,6 +41,7 @@ $remote = @(
     'echo display=$(systemctl is-active mmek-kiosk-display.service)'
     'echo tailscale=$(tailscale ip -4 2>/dev/null)'
     "set -- `$(getent hosts $CmsHost); echo cms=`$1"
+    'echo cmskey=$(journalctl -u arexibo.service -b --no-pager 2>/dev/null | grep -F -e match -e authorized | tail -n 1 | grep -F -q match && echo rejected || echo ok)'
 ) -join '; '
 
 $sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=accept-new')
@@ -67,7 +68,8 @@ while ($true) {
             @('Player (arexibo.service)', ($v.arexibo -eq 'active'), $v.arexibo),
             @('Display (mmek-kiosk-display.service)', ($v.display -eq 'active'), $v.display),
             @('Tailscale address', (Test-TailscaleAddress $v.tailscale), $v.tailscale),
-            @('CMS name resolves over Tailscale', (Test-TailscaleAddress $v.cms), $v.cms)
+            @('CMS name resolves over Tailscale', (Test-TailscaleAddress $v.cms), $v.cms),
+            @('CMS server key accepted', ($v.cmskey -eq 'ok'), $(if ($v.cmskey -eq 'rejected') { 'rejected; use the CMS key from Xibo Settings' } else { $v.cmskey }))
         )
         if (-not ($checks | Where-Object { -not $_[1] })) { break }
     }

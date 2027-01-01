@@ -64,7 +64,8 @@ echo marker=$(test -f /var/lib/mmek/first-boot-complete && echo yes || echo no)
 echo arexibo=$(systemctl is-active arexibo.service)
 echo display=$(systemctl is-active mmek-kiosk-display.service)
 echo tailscale=$(tailscale ip -4 2>/dev/null)
-set -- $(getent hosts '"${CMS_HOST}"'); echo cms=$1'
+set -- $(getent hosts '"${CMS_HOST}"'); echo cms=$1
+echo cmskey=$(journalctl -u arexibo.service -b --no-pager 2>/dev/null | grep -F -e match -e authorized | tail -n 1 | grep -F -q match && echo rejected || echo ok)'
 
 ssh_args=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new)
 if [[ -n "${IDENTITY_FILE}" ]]; then ssh_args+=(-i "${IDENTITY_FILE}"); fi
@@ -110,6 +111,7 @@ while true; do
     record 'Display (mmek-kiosk-display.service)' "${values[display]:-}" test "${values[display]:-}" = active
     record 'Tailscale address' "${values[tailscale]:-}" is_tailscale_address "${values[tailscale]:-}"
     record 'CMS name resolves over Tailscale' "${values[cms]:-}" is_tailscale_address "${values[cms]:-}"
+    record 'CMS server key accepted' "${values[cmskey]:-}" test "${values[cmskey]:-}" = ok
     if ((failed == 0)); then break; fi
   fi
   if ((SECONDS >= deadline)); then break; fi

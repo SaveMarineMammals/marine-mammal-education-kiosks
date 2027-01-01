@@ -40,6 +40,7 @@ $DefaultCmsUrl = 'https://server.kiosks.local.belize.savemarinemammals.com'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $Generator = Join-Path $RepoRoot 'ops\players\image\generate_kiosk_config.py'
 $TailscaleHelper = Join-Path $PSScriptRoot 'tailscale_devices.py'
+$CmsKeyHelper = Join-Path $PSScriptRoot 'verify_cms_key.py'
 $script:Secrets = @{}
 
 function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
@@ -179,6 +180,42 @@ function Invoke-TailscaleHelper([string[]]$HelperArgs) {
     $out = Invoke-Python (@($TailscaleHelper) + $HelperArgs)
     if ($LASTEXITCODE -ne 0 -and -not "$out".Trim()) { return $null }
     try { return ("$out" | ConvertFrom-Json) } catch { return $null }
+}
+
+function Invoke-CmsKeyCheck {
+    $previous = [Environment]::GetEnvironmentVariable('CMS_KEY', 'Process')
+    [Environment]::SetEnvironmentVariable('CMS_KEY', $script:Secrets['CMS_KEY'], 'Process')
+    try {
+        $out = Invoke-Python @($CmsKeyHelper, '--cms-url', $script:CmsUrl)
+        $code = $LASTEXITCODE
+    }
+    finally {
+        [Environment]::SetEnvironmentVariable('CMS_KEY', $previous, 'Process')
+    }
+    $parsed = $null
+    try { $parsed = ("$out" | ConvertFrom-Json) } catch { $parsed = $null }
+    return @{ Code = $code; Result = $parsed }
+}
+
+function Confirm-CmsKey([bool]$FromEnv) {
+    while ($true) {
+        $check = Invoke-CmsKeyCheck
+        $status = if ($check.Result) { [string]$check.Result.status } else { '' }
+        $detail = if ($check.Result -and $check.Result.detail) { [string]$check.Result.detail } else { 'CMS key check failed.' }
+        if ($status -eq 'ok') {
+            Write-Host 'CMS key: accepted by the CMS'
+            return
+        }
+        if ($status -eq 'unreachable') {
+            Write-Host "CMS key: not checked. $detail" -ForegroundColor Yellow
+            Write-Host 'The card will still be written. If the display never appears in CMS, flash again with the CMS key from Xibo Settings.'
+            return
+        }
+        if ($FromEnv) { throw "CMS_KEY from the environment was rejected. $detail" }
+        Write-Host "  $detail" -ForegroundColor Yellow
+        $script:Secrets.Remove('CMS_KEY')
+        Read-Secret 'CMS_KEY' 'CMS key from Xibo Settings' '.' ''
+    }
 }
 
 # Best-effort: never fail flashing if Tailscale cannot be queried.
@@ -512,7 +549,9 @@ try {
     $script:Unit = Read-Setting 'Unit number' $Unit '' '^[0-9]{1,3}$' 'Enter a number such as 01.'
     $script:DisplayGroup = Read-Setting 'Display group' $DisplayGroup $script:Location $slug $slugHint
     $script:CmsUrl = (Read-Setting 'CMS URL' $CmsUrl $DefaultCmsUrl '^https?://[A-Za-z0-9.:/_-]+$' 'Enter a full https:// address.').TrimEnd('/')
-    Read-Secret 'CMS_KEY' 'CMS key' '.' ''
+    $cmsKeyFromEnv = [bool][Environment]::GetEnvironmentVariable('CMS_KEY', 'Process')
+    Read-Secret 'CMS_KEY' 'CMS key from Xibo Settings' '.' ''
+    Confirm-CmsKey $cmsKeyFromEnv
     Read-Secret 'TS_AUTHKEY' 'Tailscale player key' '^tskey-auth-' 'It must start with tskey-auth- (a tag:mmek-players auth key).'
     if (-not $AlertUrl -and -not $SkipAlerts) {
         $wantAlerts = Read-Setting 'Set up failure alerts? (yes/no)' '' 'no' '^(?i:y|yes|n|no)$' 'Answer yes or no.'

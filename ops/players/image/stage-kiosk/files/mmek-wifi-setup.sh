@@ -103,7 +103,46 @@ prepare_console() {
     export TERM=linux
   fi
   refresh_term_size
+  # Clearing drops newt's blue background and flashes the black console.
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    return 0
+  fi
   clear_console
+}
+
+paint_setup_background() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ -c /dev/tty ]]; then
+    printf '\033[44;37m\033[2J\033[H' >/dev/tty || true
+  fi
+}
+
+restore_console_colors() {
+  if [[ "${MMEK_SETUP_TEST:-0}" == 1 ]]; then
+    return 0
+  fi
+  if [[ -c /dev/tty ]]; then
+    printf '\033[0m' >/dev/tty || true
+  fi
+}
+
+enable_setup_ui() {
+  prepare_console
+  enlarge_console_font
+  USE_WHIPTAIL=0
+  if have_whiptail; then
+    USE_WHIPTAIL=1
+  fi
+  if [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 0 ]]; then
+    USE_WHIPTAIL=0
+  elif [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 1 ]]; then
+    USE_WHIPTAIL=1
+  fi
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    paint_setup_background
+  fi
 }
 
 term_size_looks_stale() {
@@ -399,11 +438,14 @@ ${PASSWORD_KEY_HINT}" "$(dlg_height 12)" "$(dlg_width 78)" 3>&1 1>&2 2>&3)"
 ui_infobox() {
   local text="$1"
   local rc=0
+  local lines height
   prepare_console
+  lines="$(prompt_line_count "${text}")"
+  height="$(dlg_height $((lines + 4)))"
   if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
     set +e
     whiptail --title "MMEK kiosk setup" --infobox "${text}" \
-      "$(dlg_height 8)" "$(dlg_width 78)"
+      "${height}" "$(dlg_width 78)"
     rc=$?
     set -e
     if ! whiptail_failed "${rc}"; then
@@ -545,7 +587,17 @@ ui_password_keys() {
   local rc=0
 
   prepare_console
-  password_ui $'\n'"${prompt}"$'\n'"${PASSWORD_KEY_HINT}"$'\n\n'
+  if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+    paint_setup_background
+    password_ui $'\n'"  +----------------------------------------------------------------+\n"
+    password_ui "  | MMEK kiosk setup                                               |\n"
+    password_ui "  |                                                                |\n"
+    password_ui "  | ${prompt}\n"
+    password_ui "  | ${PASSWORD_KEY_HINT}\n"
+    password_ui "  +----------------------------------------------------------------+\n\n"
+  else
+    password_ui $'\n'"${prompt}"$'\n'"${PASSWORD_KEY_HINT}"$'\n\n'
+  fi
   save_password_tty
   redraw_password_line "${password}" "${visible}"
 
@@ -604,10 +656,17 @@ ui_yesno() {
   prepare_console
   if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
     set +e
-    whiptail --title "MMEK kiosk setup" --yes-button "Yes" --no-button "No" \
-      --yesno "${prompt}
+    if [[ "${default}" == "N" ]]; then
+      whiptail --title "MMEK kiosk setup" --yes-button "Yes" --no-button "No" \
+        --defaultno --yesno "${prompt}
 
 ${KEY_HINT}" "$(dlg_height 16)" "$(dlg_width 78)"
+    else
+      whiptail --title "MMEK kiosk setup" --yes-button "Yes" --no-button "No" \
+        --yesno "${prompt}
+
+${KEY_HINT}" "$(dlg_height 16)" "$(dlg_width 78)"
+    fi
     rc=$?
     set -e
     if [[ "${rc}" -eq 0 ]]; then
@@ -672,6 +731,7 @@ unregister_instance() {
 
 cleanup() {
   restore_password_tty
+  restore_console_colors
   unregister_instance
 }
 
@@ -683,6 +743,8 @@ need_root() {
     echo "mmek-wifi-setup: --accepted requires root" >&2
     exit 1
   fi
+  ui_infobox "Enter the mmek password when asked."
+  restore_console_colors
   exec sudo -- "$0" --accepted
 }
 
@@ -906,7 +968,7 @@ connect_wifi() {
   local country ssid password security hidden confirm password_display
   while true; do
     country="$(ui_input "WLAN country code. Enter ? for examples." "${DEFAULT_COUNTRY}")" || {
-      echo "Setup cancelled. Run sudo mmek-wifi-setup later if needed."
+      ui_msg "Setup cancelled. Run sudo mmek-wifi-setup later if needed."
       exit 1
     }
     country="$(trim_ws "${country}")"
@@ -928,7 +990,7 @@ connect_wifi() {
       SELECTED_EXIT=0
       if ! choose_network 1; then
         if [[ "${SELECTED_EXIT}" -eq 1 ]]; then
-          echo "Setup stopped. Run sudo mmek-wifi-setup later if needed."
+          ui_msg "Setup stopped. Run sudo mmek-wifi-setup later if needed."
           exit 0
         fi
         break
@@ -964,11 +1026,13 @@ Connect with these settings?"
         if [[ "${hidden}" -eq 1 ]]; then
           cmd+=(hidden yes)
         fi
+        ui_infobox "Connecting to ${ssid}..."
         if ! "${cmd[@]}"; then
           password=""
           ui_msg "Could not join ${ssid}. The password was cleared. Check the password and signal, then try again."
           continue
         fi
+        ui_infobox "Waiting for a network address..."
         local ready=0
         for _ in $(seq 1 30); do
           if wifi_connected; then
@@ -1022,8 +1086,22 @@ status_line() {
   fi
 }
 
+progress_status_board() {
+  local host="$1"
+  local first_boot_ok="$2"
+  local ts_ok="$3"
+  local cms_ok="$4"
+  local ts_ip="$5"
+  printf 'MMEK kiosk setup: %s\n\n' "${host}"
+  status_line "Wi-Fi" "$(if wifi_connected; then echo yes; else echo no; fi)" "$(ip -4 -br addr show wlan0 2>/dev/null | awk '{print $3}')"
+  status_line "First boot" "${first_boot_ok}" "$(first_boot_state)"
+  status_line "Tailscale" "${ts_ok}" "${ts_ip}"
+  status_line "CMS name" "${cms_ok}" "$(cms_host)"
+  printf '\nThe background first-boot service logs to %s.\n' "${FIRST_BOOT_LOG}"
+}
+
 show_progress() {
-  local host ts_ip first_boot_ok ts_ok cms_ok
+  local host ts_ip first_boot_ok ts_ok cms_ok board
   host="$(hostname -s 2>/dev/null || hostname)"
   while true; do
     first_boot_ok=no
@@ -1040,31 +1118,42 @@ show_progress() {
     if cms_resolves_tailscale; then
       cms_ok=yes
     fi
-    clear || true
-    cat <<EOF
-MMEK kiosk setup: ${host}
+    board="$(progress_status_board "${host}" "${first_boot_ok}" "${ts_ok}" "${cms_ok}" "${ts_ip}")"
+    if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+      ui_infobox "Waiting for Tailscale and the CMS name...
 
-$(status_line "Wi-Fi" "$(if wifi_connected; then echo yes; else echo no; fi)" "$(ip -4 -br addr show wlan0 2>/dev/null | awk '{print $3}')")
-$(status_line "First boot" "${first_boot_ok}" "$(first_boot_state)")
-$(status_line "Tailscale" "${ts_ok}" "${ts_ip}")
-$(status_line "CMS name" "${cms_ok}" "$(cms_host)")
-
-The background first-boot service logs to ${FIRST_BOOT_LOG}.
-EOF
+${board}"
+    else
+      clear || true
+      printf '%s\n' "${board}"
+    fi
     if [[ "${first_boot_ok}" == "yes" && "${ts_ok}" == "yes" && "${cms_ok}" == "yes" ]]; then
-      echo
-      echo "Network setup looks good."
+      if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+        ui_infobox "Network setup looks good."
+      else
+        echo
+        echo "Network setup looks good."
+      fi
       setup_pause 2
       return 0
     fi
     if [[ "$(first_boot_state)" == "failed" ]]; then
-      echo
-      echo "First boot stopped. Details are in ${FIRST_BOOT_LOG}."
-      echo
-      printf 'Press Enter to retry first boot, or Ctrl+C to leave setup. '
-      local _retry=""
-      read_console _retry
-      ensure_first_boot
+      if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+        if ui_yesno "First boot stopped. Details are in ${FIRST_BOOT_LOG}. Retry first boot?" Y; then
+          ensure_first_boot
+        else
+          ui_msg "Setup stopped. Run sudo mmek-wifi-setup later if needed."
+          exit 0
+        fi
+      else
+        echo
+        echo "First boot stopped. Details are in ${FIRST_BOOT_LOG}."
+        echo
+        printf 'Press Enter to retry first boot, or Ctrl+C to leave setup. '
+        local _retry=""
+        read_console _retry
+        ensure_first_boot
+      fi
     fi
     setup_pause 2
   done
@@ -1107,17 +1196,23 @@ Press OK to start the player on this screen."
     if [[ "${player_ok}" == "yes" ]] && arexibo_registered; then
       registered=yes
     fi
-    clear || true
-    cat <<EOF
-MMEK kiosk setup: ${host}
+    local player_board
+    player_board="MMEK kiosk setup: ${host}
 
 $(status_line "Display service" "${display_ok}" "")
 $(status_line "Player service" "${player_ok}" "")
 $(status_line "Xibo registration" "${registered}" "")
 
 If the panel switches to the player, press Ctrl+Alt+F1 to return here.
-If ${host} is not already authorised, authorise it in Xibo CMS Displays.
-EOF
+If ${host} is not already authorised, authorise it in Xibo CMS Displays."
+    if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
+      ui_infobox "Starting the player on this screen...
+
+${player_board}"
+    else
+      clear || true
+      printf '%s\n' "${player_board}"
+    fi
     if [[ "${display_ok}" == "yes" && "${player_ok}" == "yes" && "${registered}" == "yes" ]]; then
       break
     fi
@@ -1157,12 +1252,12 @@ main() {
     fi
   fi
 
-  prepare_console
+  enable_setup_ui
 
   if [[ "${ACCEPTED}" -eq 0 ]]; then
-    echo
-    if ! prompt_yes_no "Would you like to begin the automatic setup?" Y; then
-      echo "Setup skipped. Run sudo mmek-wifi-setup later if needed."
+    if ! ui_yesno "Would you like to begin the automatic setup?" Y; then
+      ui_msg "Setup skipped. Run sudo mmek-wifi-setup later if needed."
+      restore_console_colors
       exit 0
     fi
   fi
@@ -1170,25 +1265,15 @@ main() {
   need_root
   trap cleanup EXIT
 
-  prepare_console
-  enlarge_console_font
-  if have_whiptail; then
-    USE_WHIPTAIL=1
-  fi
-  if [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 0 ]]; then
-    USE_WHIPTAIL=0
-  elif [[ "${MMEK_SETUP_FORCE_WHIPTAIL:-}" == 1 ]]; then
-    USE_WHIPTAIL=1
-  fi
+  enable_setup_ui
 
   install -d -m 0755 "${RUN_DIR}"
   if setup_is_running; then
-    echo
-    echo "Automatic setup is already running in another session."
-    if ! prompt_yes_no "Start anyways?" N; then
-      echo "Leaving the other setup session running."
+    if ! ui_yesno "Automatic setup is already running in another session. Start anyways?" N; then
+      ui_msg "Leaving the other setup session running."
       REGISTERED=0
       trap - EXIT
+      restore_console_colors
       exit 0
     fi
   fi

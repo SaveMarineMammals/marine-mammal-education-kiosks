@@ -23,7 +23,7 @@ card, and writes `kiosk.conf` directly to it. Reflashing an existing Pi? Read
 - [ ] A microSD card reader. **Everything on the card will be erased.**
 - [ ] The kiosk's **location** and **unit number**, such as `lobby` and `01`. These
       become the hostname `kiosk-lobby-01`.
-- [ ] The **CMS key**, from the Xibo CMS settings page.
+- [ ] The **CMS key**, from the Xibo CMS settings page. This is not the kiosk `mmek` password.
 - [ ] A **Tailscale auth key** tagged only `tag:mmek-players`. See
       [`facility-tailscale.md`](facility-tailscale.md) section 1.
 - [ ] A CMS that is already running with Tailscale split DNS
@@ -87,7 +87,7 @@ card, and writes `kiosk.conf` directly to it. Reflashing an existing Pi? Read
    | Unit number | Such as `01` |
    | Display group | **Enter** to use the location |
    | CMS URL | **Enter** for the facility CMS |
-   | CMS key | Paste it. Nothing appears on screen |
+   | CMS key from Xibo Settings | Paste the CMS key, not the kiosk `mmek` password. Nothing appears on screen. If this PC can reach the CMS, the script checks the key before writing the card |
    | Tailscale player key | Paste the `tskey-auth-...` key. Nothing appears on screen |
    | Set up failure alerts? | **Enter** for no, or `yes` to add the URL and token |
    | Disk number | The number next to your card in the list |
@@ -134,18 +134,19 @@ Keys cannot be passed as options, because they would be saved in the command his
 2. Connect HDMI to the panel, the USB touch cable, and a USB keyboard.
 3. Connect the power. The login banner says to sign in as `mmek`. If the player is
    already on the screen, press **Ctrl+Alt+F1** for a text sign-in.
-4. Sign in as `mmek` and answer **Y** to
-   `Would you like to begin the automatic setup? [Y/n]`. Enter the `mmek`
-   password when sudo asks. The setup screens use a larger console font. Press
-   **Enter** to confirm, **Tab** or arrows to move, and **Esc** to go back.
-   Follow the prompts for WLAN country (default `BZ`; Enter accepts `BZ`). After
-   the country is accepted, wait while the screen says it is scanning for Wi-Fi
-   networks. The first network screen always offers a hidden network. Type the
-   Wi-Fi password masked; press **F2** to show or hide it while typing. The
-   summary never shows the password in the clear. If the join fails, enter the
-   password again; the old value is cleared. Confirm the summary. The script then
-   shows Tailscale progress and reminds you to **Authorise** the hostname in
-   Xibo CMS. Full notes:
+4. Sign in as `mmek` and choose **Yes** on
+   `Would you like to begin the automatic setup?`. Enter the `mmek`
+   password when sudo asks. The setup screens use a larger console font and
+   stay on the same blue dialogs. Press **Enter** to confirm, **Tab** or arrows
+   to move, and **Esc** to go back. Follow the prompts for WLAN country
+   (default `BZ`; Enter accepts `BZ`). After the country is accepted, wait
+   while the screen says it is scanning for Wi-Fi networks. The first network
+   screen always offers a hidden network. Type the Wi-Fi password masked;
+   press **F2** to show or hide it while typing. The summary never shows the
+   password in the clear. If the join fails, enter the password again; the old
+   value is cleared. Confirm the summary. Wait dialogs then cover connecting,
+   Tailscale, and player start. The script then reminds you to **Authorise**
+   the hostname in Xibo CMS. Full notes:
    [`../networking/README.md`](../networking/README.md#player-setup-on-first-boot).
 5. If setup was skipped or stopped, run `sudo mmek-wifi-setup`. First boot logs
    stay off the screen:
@@ -178,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File ops\players\scripts\check-kiosk.ps1 -Ta
 Add `-IdentityFile <path>` if your SSH key is not in the default location. Use the
 Wi-Fi LAN IP address: the documented Tailscale policy does not allow SSH to players.
 
-All six lines should say `PASS`:
+All seven lines should say `PASS`:
 
 ```text
 PASS  Hostname: kiosk-lobby-01
@@ -187,6 +188,7 @@ PASS  Player (arexibo.service): active
 PASS  Display (mmek-kiosk-display.service): active
 PASS  Tailscale address: 100.x.x.x
 PASS  CMS name resolves over Tailscale: 100.x.x.x
+PASS  CMS server key accepted: ok
 ```
 
 Then:
@@ -257,7 +259,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | Problem | What to do |
 | --- | --- |
 | Login does not offer automatic setup | Run `sudo mmek-wifi-setup` |
-| Setup says it is already running | Answer **Y** to start anyways, or finish the other session |
+| Setup says it is already running | Choose **Yes** to start anyways, or finish the other session |
 | Console says Wi-Fi is blocked by rfkill | Start `sudo mmek-wifi-setup` and set the WLAN country |
 | `wlan0` is unavailable or missing | Confirm `nmcli radio wifi` is `enabled`. If `wlan0` is missing, reseat power and check `rfkill list` |
 | Wi-Fi connect fails | Check the SSID, password, and that the facility AP is in range. The setup script clears the failed password so you can type it again. Rescan or choose a hidden network if needed |
@@ -266,7 +268,7 @@ Commands that start with `sudo` run on the Pi and ask for the `mmek` password. S
 | SSH host key changed | Expected after reflashing. Run `ssh-keygen -R <pi-ip>` |
 | First boot or Tailscale fails | Finish Wi-Fi in `sudo mmek-wifi-setup`. If Tailscale still fails, the key is usually expired, used, or wrongly tagged. Make a new one ([`facility-tailscale.md`](facility-tailscale.md)), put the card back in the PC, and run with `-ConfigOnly`. Details: `sudo cat /var/log/mmek/first-boot-kiosk.log` |
 | CMS name does not resolve to `100.x` | Check split DNS ([`facility-tailscale.md`](facility-tailscale.md) section 2) |
-| Display is missing from CMS | Usually a wrong CMS key. Flash again with the right one |
+| Display is missing from CMS | Usually a wrong CMS key, such as the kiosk password pasted at the CMS key prompt. Check with `check-kiosk.ps1`. If **CMS server key accepted** fails, write the card again with `-ConfigOnly` only if the Pi has not booted; otherwise flash again with the CMS key from Xibo Settings |
 | Black screen | Unplug and replug HDMI if needed to restore the console, then run `sudo mmek-hdmi-status` and read `/var/log/mmek/hdmi-status.log`. Also check the HDMI cable and `sudo journalctl -u mmek-kiosk-display -u arexibo` |
 
 ## Related

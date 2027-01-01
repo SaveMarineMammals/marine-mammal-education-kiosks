@@ -147,11 +147,15 @@ test_happy_whiptail_default_country() {
   fi
   assert_file "${MMEK_FAKE_STATE}/wifi-connected" "whiptail happy path connects Wi-Fi"
   assert_contains "$(cat "${MMEK_FAKE_STATE}/raspi-config.log" 2>/dev/null || true)" "BZ" "default country BZ is applied"
-  assert_contains "${SETUP_OUT}" "Network setup looks good." "progress completes"
   assert_file "${MMEK_RUN_DIR}/setup-ui-complete" "setup UI releases the console"
   local log
   log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
   assert_contains "${log}" "Scanning for Wi-Fi" "happy path shows scan in progress"
+  assert_contains "${log}" "Connecting to FacilityWiFi" "happy path shows Wi-Fi connect in progress"
+  assert_contains "${log}" "Waiting for a network address" "happy path waits for a network address"
+  assert_contains "${log}" "Waiting for Tailscale and the CMS name" "happy path waits for Tailscale and CMS"
+  assert_contains "${log}" "Network setup looks good." "progress completes"
+  assert_contains "${log}" "Starting the player on this screen" "happy path waits for player start"
   assert_contains "${log}" "Password: ********" "confirm summary masks the password"
   if [[ "${log}" == *"Password: secret"* ]]; then
     fail "confirm summary must not show the password in the clear"
@@ -176,6 +180,8 @@ test_happy_line_default_country() {
   assert_eq "$(cat "${SANDBOX}/rc")" "0" "line-prompt happy path exits 0"
   assert_file "${MMEK_FAKE_STATE}/wifi-connected" "line-prompt happy path connects Wi-Fi"
   assert_contains "$(cat "${SANDBOX}/stderr")" "Scanning for Wi-Fi" "line-prompt shows scan in progress"
+  assert_contains "$(cat "${SANDBOX}/stderr")" "Connecting to FacilityWiFi" "line-prompt shows Wi-Fi connect in progress"
+  assert_contains "$(cat "${SANDBOX}/stdout")" "Network setup looks good." "line-prompt progress completes"
   if [[ ! -f "${MMEK_FAKE_STATE}/wifi-connected" ]]; then
     echo "line-prompt stdout:" >&2
     cat "${SANDBOX}/stdout" >&2 || true
@@ -254,6 +260,19 @@ test_show_password() {
   assert_contains "${shown}" "Password: **" "password entry starts masked"
   assert_contains "${shown}" "Password: ab" "F2 reveals the password on the same screen"
   assert_contains "${shown}" "F2 shows or hides the password" "password screen documents F2"
+
+  USE_WHIPTAIL=1
+  shown=""
+  set +e
+  password="$(printf 'cd\033[[B\n' | ui_password_keys "Password for FacilityWiFi:" 2>"${SANDBOX}/pw-box.err")"
+  rc=$?
+  set -e
+  shown="$(cat "${SANDBOX}/pw-box.err")"
+  assert_eq "${rc}" "0" "F2 password entry on the blue setup screen succeeds"
+  assert_eq "${password}" "cd" "F2 password entry on the blue setup screen returns the typed value"
+  assert_contains "${shown}" "MMEK kiosk setup" "password screen keeps the setup title"
+  assert_contains "${shown}" "Password: **" "blue password screen starts masked"
+  assert_contains "${shown}" "Password: cd" "F2 reveals the password on the blue setup screen"
   unset MMEK_PASSWORD_KEYS
 
   queue DEFAULT 1 secret YES
@@ -307,7 +326,7 @@ test_cancel_country() {
   queue CANCEL
   run_setup whiptail
   assert_eq "${SETUP_RC}" "1" "cancel country exits 1"
-  assert_contains "${SETUP_OUT}${SETUP_ERR}" "Setup cancelled" "cancel country prints cancelled"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "Setup cancelled" "cancel country shows a cancelled dialog"
   cleanup_sandbox
 }
 
@@ -317,7 +336,7 @@ test_empty_scan_menu_and_exit() {
   queue DEFAULT X
   run_setup whiptail
   assert_eq "${SETUP_RC}" "0" "exit from empty scan exits 0"
-  assert_contains "${SETUP_OUT}" "Setup stopped" "exit setup is reported"
+  assert_contains "$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)" "Setup stopped" "exit setup is reported"
   local log
   log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
   assert_contains "${log}" "Enter a hidden network" "empty scan still offers hidden network"
@@ -366,11 +385,26 @@ test_join_without_route() {
 test_skip_setup() {
   new_sandbox
   set +e
-  printf 'n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  printf 'n\n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
   local rc=$?
   set -e
   assert_eq "${rc}" "0" "skip setup exits 0"
   assert_contains "$(cat "${SANDBOX}/stdout")" "Setup skipped" "skip setup is reported"
+  cleanup_sandbox
+}
+
+test_skip_setup_whiptail() {
+  new_sandbox
+  queue NO
+  set +e
+  MMEK_SETUP_FORCE_WHIPTAIL=1 timeout 15 bash "${SCRIPT}" >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  local rc=$?
+  set -e
+  assert_eq "${rc}" "0" "whiptail skip setup exits 0"
+  local log
+  log="$(cat "${MMEK_FAKE_STATE}/whiptail.log" 2>/dev/null || true)"
+  assert_contains "${log}" "Would you like to begin the automatic setup?" "begin setup uses a yes/no dialog"
+  assert_contains "${log}" "Setup skipped" "whiptail skip setup shows a dialog"
   cleanup_sandbox
 }
 
@@ -381,7 +415,7 @@ test_already_running_decline() {
   local holder=$!
   printf '%s\n' "${holder}" > "${MMEK_RUN_DIR}/setup-instances/${holder}"
   set +e
-  printf 'n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
+  printf 'n\n\n' | MMEK_SETUP_FORCE_WHIPTAIL=0 bash "${SCRIPT}" --accepted >"${SANDBOX}/stdout" 2>"${SANDBOX}/stderr"
   local rc=$?
   set -e
   kill "${holder}" 2>/dev/null || true
@@ -597,6 +631,7 @@ test_wrong_password_retry
 test_decline_confirm
 test_join_without_route
 test_skip_setup
+test_skip_setup_whiptail
 test_already_running_decline
 test_noninteractive_no_console
 test_accepted_requires_root

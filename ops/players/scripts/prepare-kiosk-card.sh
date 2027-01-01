@@ -40,6 +40,7 @@ MIN_CARD_BYTES=8589934592
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 GENERATOR="${REPO_ROOT}/ops/players/image/generate_kiosk_config.py"
 TAILSCALE_HELPER="${REPO_ROOT}/ops/players/scripts/tailscale_devices.py"
+CMS_KEY_HELPER="${REPO_ROOT}/ops/players/scripts/verify_cms_key.py"
 
 LOCATION='' UNIT='' DISPLAY_GROUP='' CMS_URL='' ALERT_URL='' SKIP_ALERTS=0
 TAILSCALE_API_KEY_SAVED=''
@@ -211,6 +212,30 @@ run_generator() (
 tailscale_fallback() {
   echo "If ${KIOSK_NAME} is still in Tailscale, remove it in the admin console before first boot."
   echo "Otherwise the new node may join as ${KIOSK_NAME}-1."
+}
+
+confirm_cms_key() {
+  local from_env=$1 json status detail
+  while true; do
+    json=$(CMS_KEY="${SECRETS[CMS_KEY]}" python3 "${CMS_KEY_HELPER}" --cms-url "${CMS_URL}" 2>/dev/null) || true
+    status=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status") or "")' <<<"${json}" 2>/dev/null || true)
+    detail=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("detail") or "")' <<<"${json}" 2>/dev/null || true)
+    if [[ "${status}" == ok ]]; then
+      echo 'CMS key: accepted by the CMS'
+      return 0
+    fi
+    if [[ "${status}" == unreachable ]]; then
+      echo "CMS key: not checked. ${detail:-CMS could not be reached.}"
+      echo 'The card will still be written. If the display never appears in CMS, flash again with the CMS key from Xibo Settings.'
+      return 0
+    fi
+    if ((from_env)); then
+      die "CMS_KEY from the environment was rejected. ${detail:-CMS rejected the server key.}"
+    fi
+    echo "  ${detail:-CMS rejected the server key. Use the CMS key from Xibo Settings, not the kiosk password.}"
+    unset 'SECRETS[CMS_KEY]'
+    read_secret CMS_KEY 'CMS key from Xibo Settings' '.' ''
+  done
 }
 
 # Best-effort: never fail flashing if Tailscale cannot be queried.
@@ -596,7 +621,10 @@ main() {
   read_setting CMS_URL 'CMS URL' "${CMS_URL}" "${DEFAULT_CMS_URL}" '^https?://[A-Za-z0-9.:/_-]+$' \
     'Enter a full https:// address.'
   while [[ "${CMS_URL}" == */ ]]; do CMS_URL=${CMS_URL%/}; done
-  read_secret CMS_KEY 'CMS key' '.' ''
+  cms_key_from_env=0
+  [[ -n "${CMS_KEY:-}" ]] && cms_key_from_env=1
+  read_secret CMS_KEY 'CMS key from Xibo Settings' '.' ''
+  confirm_cms_key "${cms_key_from_env}"
   read_secret TS_AUTHKEY 'Tailscale player key' '^tskey-auth-' \
     'It must start with tskey-auth- (a tag:mmek-players auth key).'
   if [[ -n "${ALERT_URL}" ]]; then
