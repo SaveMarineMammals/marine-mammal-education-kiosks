@@ -261,6 +261,11 @@ test_show_password() {
   assert_contains "${shown}" "Password: **" "password entry starts masked"
   assert_contains "${shown}" "Password: ab" "F2 reveals the password on the same screen"
   assert_contains "${shown}" "F2 shows or hides the password" "password screen documents F2"
+  if [[ "${shown}" == *'\n'* ]]; then
+    fail "line-mode password screen printed a literal \\n"
+  else
+    pass "line-mode password screen interprets newlines"
+  fi
 
   USE_WHIPTAIL=1
   shown=""
@@ -274,6 +279,32 @@ test_show_password() {
   assert_contains "${shown}" "MMEK kiosk setup" "password screen keeps the setup title"
   assert_contains "${shown}" "Password: **" "blue password screen starts masked"
   assert_contains "${shown}" "Password: cd" "F2 reveals the password on the blue setup screen"
+  if [[ "${shown}" == *'\n'* ]]; then
+    fail "blue password screen printed a literal \\n"
+    printf '%s\n' "${shown}" >&2
+  else
+    pass "blue password screen interprets newlines"
+  fi
+  local box_header=""
+  box_header="$(printf '%s' "${shown}" | awk 'BEGIN{RS="Password:"} NR==1{print}')"
+  if printf '%s\n' "${box_header}" | grep -qx '  | MMEK kiosk setup                                               |'; then
+    pass "blue password screen puts the setup title on its own line"
+  else
+    fail "blue password screen title is not on its own boxed line"
+    printf '%s\n' "${box_header}" >&2
+  fi
+  if printf '%s\n' "${box_header}" | grep -q '^  | Password for FacilityWiFi:'; then
+    pass "blue password screen puts the SSID prompt on its own line"
+  else
+    fail "blue password screen SSID prompt is not on its own boxed line"
+    printf '%s\n' "${box_header}" >&2
+  fi
+  if printf '%s\n' "${box_header}" | grep -q '^  | Enter = OK. F2 shows or hides the password. Esc goes back.'; then
+    pass "blue password screen puts the key hint on its own line"
+  else
+    fail "blue password screen key hint is not on its own boxed line"
+    printf '%s\n' "${box_header}" >&2
+  fi
   unset MMEK_PASSWORD_KEYS
 
   queue DEFAULT 1 secret YES
