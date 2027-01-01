@@ -471,6 +471,19 @@ password_ui() {
   fi
 }
 
+password_box_row() {
+  # Double-quoted "\n" is the two characters \ and n. Emit a real newline
+  # after each boxed line so the HDMI console draws the password dialog.
+  local text="$1"
+  local inner=62
+  local pad
+  if (( ${#text} > inner )); then
+    text="${text:0:inner}"
+  fi
+  pad=$((inner - ${#text}))
+  password_ui "  | ${text}$(printf '%*s' "${pad}" '') |"$'\n'
+}
+
 restore_password_tty() {
   if [[ -z "${PASSWORD_STTY_SAVE}" ]]; then
     return 0
@@ -589,12 +602,12 @@ ui_password_keys() {
   prepare_console
   if [[ "${USE_WHIPTAIL}" -eq 1 ]]; then
     paint_setup_background
-    password_ui $'\n'"  +----------------------------------------------------------------+\n"
-    password_ui "  | MMEK kiosk setup                                               |\n"
-    password_ui "  |                                                                |\n"
-    password_ui "  | ${prompt}\n"
-    password_ui "  | ${PASSWORD_KEY_HINT}\n"
-    password_ui "  +----------------------------------------------------------------+\n\n"
+    password_ui $'\n'"  +----------------------------------------------------------------+"$'\n'
+    password_ui "  | MMEK kiosk setup                                               |"$'\n'
+    password_ui "  |                                                                |"$'\n'
+    password_box_row "${prompt}"
+    password_box_row "${PASSWORD_KEY_HINT}"
+    password_ui "  +----------------------------------------------------------------+"$'\n'$'\n'
   else
     password_ui $'\n'"${prompt}"$'\n'"${PASSWORD_KEY_HINT}"$'\n\n'
   fi
