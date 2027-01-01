@@ -950,6 +950,11 @@ Up/Down shows more networks."
   done
 }
 
+wifi_needs_password() {
+  local security="$1"
+  [[ -n "${security}" && "${security}" != "--" ]]
+}
+
 ask_wifi_password() {
   local ssid="$1"
   local prompt="Password for ${ssid}:"
@@ -1000,7 +1005,7 @@ connect_wifi() {
       hidden="${SELECTED_HIDDEN}"
       while true; do
         password=""
-        if [[ -n "${security}" && "${security}" != "--" ]]; then
+        if wifi_needs_password "${security}"; then
           password="$(ask_wifi_password "${ssid}")" || break
         fi
         if [[ -n "${password}" ]]; then
@@ -1016,7 +1021,12 @@ Password: ${password_display}
 Connect with these settings?"
         if ! ui_yesno "${confirm}" Y; then
           password=""
-          continue
+          # One step back: secured networks return to the password, and
+          # open networks return to the Wi-Fi list.
+          if wifi_needs_password "${security}"; then
+            continue
+          fi
+          break
         fi
         forget_wifi_ssid "${ssid}"
         local cmd=(nmcli device wifi connect "${ssid}")
